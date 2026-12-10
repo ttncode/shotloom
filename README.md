@@ -41,10 +41,10 @@ Shotloom contains no language model and does not record voices. Writing the scri
 ## Quick start
 
 ```bash
-make setup                            # uv sync
-make test                             # draws a tiny test catalog and renders a film through the API
-export SHOTLOOM_API_KEY=$(make -s key)  # the service refuses to start without a key
-make dev                              # serves on http://127.0.0.1:8300
+make setup                                                      # uv sync
+make test                                                       # draws a tiny test catalog and renders a film through the API
+(umask 077 && echo "SHOTLOOM_API_KEY=$(make -s key)" > .env)   # the service refuses to start without a key
+make dev                                                        # reads .env, serves on http://127.0.0.1:8300
 ```
 
 `make help` lists every target; each wraps one `uv` command.
@@ -200,6 +200,8 @@ uv run python tools/estimate_nearness.py data/catalog/<style>/backgrounds/*.png
 - A slow push-in on every shot, with near parts of the background sliding more than far parts
 
 ## Running it for real
+
+Settings come from environment variables. `make dev` and the systemd unit read them from `.env`, which is git-ignored; [`.env.example`](.env.example) lists them all.
 
 | Variable | Default | Meaning |
 |---|---|---|

@@ -33,8 +33,8 @@ setup-catalog: ## Also install the depth model tools (torch) for new backgrounds
 ##@ Development
 
 .PHONY: dev
-dev: ## Start the service on http://127.0.0.1:8300 (needs SHOTLOOM_API_KEY)
-	$(UV) run python -m shotloom
+dev: ## Start the service on http://127.0.0.1:8300, with the settings in .env
+	$(UV) run $(if $(wildcard .env),--env-file .env) python -m shotloom
 
 .PHONY: key
 key: ## Print a new random API key

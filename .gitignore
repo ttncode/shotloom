@@ -5,3 +5,5 @@ __pycache__/
 dist/
 # Catalog art, uploaded narration and rendered films live here, never in git.
 data/
+# Secrets for this machine only; .env.example lists what goes here.
+.env
