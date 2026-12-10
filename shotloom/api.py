@@ -1,12 +1,15 @@
 """The HTTP face of the service: read the catalog, send narration clips, submit a video, fetch the result."""
+import os
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Security
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
 
 from shotloom import audio, jobs, storage
@@ -52,13 +55,29 @@ class VideoAnswer(BaseModel):
     error: str | None
 
 
+API_KEY_VARIABLE = "SHOTLOOM_API_KEY"
+OPEN_PATHS = ("/health",)
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def require_api_key(request: Request, given_key: str | None = Security(api_key_header)) -> None:
+    if request.url.path in OPEN_PATHS:
+        return
+    # compare_digest takes the same time however much of the key matches, so the key cannot be guessed letter by letter.
+    if not given_key or not secrets.compare_digest(given_key.encode(), os.environ[API_KEY_VARIABLE].encode()):
+        raise HTTPException(401, "missing or wrong X-API-Key header")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Refusing to start is safer than serving openly: the service may be behind a public tunnel.
+    if not os.environ.get(API_KEY_VARIABLE):
+        raise RuntimeError(f"set {API_KEY_VARIABLE} before starting Shotloom")
     jobs.start_worker()
     yield
 
 
-app = FastAPI(title="Shotloom", lifespan=lifespan)
+app = FastAPI(title="Shotloom", lifespan=lifespan, dependencies=[Depends(require_api_key)])
 
 
 @app.get("/health")

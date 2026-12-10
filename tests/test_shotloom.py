@@ -8,7 +8,7 @@ from shotloom.api import app
 from shotloom.catalog import load_catalog
 from shotloom.render import render_frame
 from shotloom.spec import VideoSpec, find_spec_errors, shots_as_drawn
-from tests.conftest import make_wav
+from tests.conftest import API_KEY, make_wav
 
 
 def make_spec(audio_id: str, **shot_changes) -> dict:
@@ -86,8 +86,16 @@ def test_restart_requeues_an_interrupted_job_once_then_fails_it(catalog):
                                        "error": "interrupted twice"}
 
 
-def test_agent_guide_names_every_layout_and_action_the_code_has():
+def test_every_path_but_health_needs_the_api_key():
     with TestClient(app) as client:
+        assert client.get("/health").status_code == 200
+        assert client.get("/catalog").status_code == 401
+        assert client.get("/guide.md", headers={"X-API-Key": "wrong"}).status_code == 401
+        assert client.get("/catalog", headers={"X-API-Key": API_KEY}).status_code == 200
+
+
+def test_agent_guide_names_every_layout_and_action_the_code_has():
+    with TestClient(app, headers={"X-API-Key": API_KEY}) as client:
         index, guide = client.get("/llms.txt").text, client.get("/guide.md").text
         schema = client.get("/openapi.json").json()["components"]["schemas"]
 
@@ -100,7 +108,7 @@ def test_agent_guide_names_every_layout_and_action_the_code_has():
 
 
 def test_sheet_then_final_through_the_api(catalog):
-    with TestClient(app) as client:
+    with TestClient(app, headers={"X-API-Key": API_KEY}) as client:
         audio_id = client.post("/audio", content=make_wav()).json()["audio_id"]
         assert "hero" in client.get("/catalog").json()["styles"]["e_v1"]["assets"]
 

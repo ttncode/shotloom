@@ -2,7 +2,7 @@
 
 > Shotloom is an HTTP service that renders a captioned vertical cartoon short from a shot list and one recorded narration clip per shot. The caller names approved art, layouts and actions; the service places everything and returns an mp4.
 
-Read the guide once before the first call. Read the catalog before every script, because the art in it changes.
+Send the header `X-API-Key: <your key>` with every request; only `/health` works without it. Read the guide once before the first call. Read the catalog before every script, because the art in it changes.
 
 ## Docs
 

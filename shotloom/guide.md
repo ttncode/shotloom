@@ -4,6 +4,8 @@ Shotloom renders a vertical cartoon short (1080x1920, captions burned in) from a
 
 Shotloom does not write scripts, record voices, check facts or upload. Those are yours.
 
+Send the header `X-API-Key: <your key>` with every request, downloads included. Without it the answer is `401`. Only `/health` is open.
+
 ## Call order
 
 1. `GET /catalog` — learn which art exists. Do this before every script; the art changes (`catalog_version` in the answer changes with it).

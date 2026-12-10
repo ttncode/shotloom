@@ -41,9 +41,10 @@ Shotloom contains no language model and does not record voices. Writing the scri
 ## Quick start
 
 ```bash
-make setup    # uv sync
-make test     # draws a tiny test catalog and renders a film through the API
-make dev      # serves on http://127.0.0.1:8300
+make setup                            # uv sync
+make test                             # draws a tiny test catalog and renders a film through the API
+export SHOTLOOM_API_KEY=$(make -s key)  # the service refuses to start without a key
+make dev                              # serves on http://127.0.0.1:8300
 ```
 
 `make help` lists every target; each wraps one `uv` command.
@@ -202,12 +203,13 @@ uv run python tools/estimate_nearness.py data/catalog/<style>/backgrounds/*.png
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `SHOTLOOM_API_KEY` | none, required | Key every request must send as `X-API-Key`; only `/health` is open |
 | `SHOTLOOM_DATA` | `./data` | Catalog, uploaded audio and jobs |
 | `SHOTLOOM_PORT` | `8300` | Port on `127.0.0.1` |
 | `SHOTLOOM_FONT` | Noto Sans Bold | Font for captions and titles |
 | `SHOTLOOM_KEEP_DAYS` | `7` | Days before finished jobs and audio clips are deleted |
 
-- **No login.** The service binds to `127.0.0.1` only. Do not expose the port to a network without putting authentication in front of it.
+- **One key.** Every request except `/health` needs the header `X-API-Key`. The service binds to `127.0.0.1`; to reach it from another machine, put a tunnel such as `ngrok http 8300` in front of it, which serves it over HTTPS. Never send the key over plain HTTP.
 - **One render at a time.** Videos wait in a queue. A render holds `data/machine.lock`; run other heavy work on the same machine under `flock data/machine.lock <command>` to take turns with it.
 - **Restarts are safe.** Each job is a folder with a `job.json`. On start-up, queued jobs wait again and an interrupted render starts over. A job interrupted twice is marked `failed` with `interrupted twice`.
 - **Start on boot.** [`deploy/shotloom.service`](deploy/shotloom.service) is an example systemd user unit.

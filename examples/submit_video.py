@@ -1,6 +1,7 @@
 """What a calling agent does, as a script: send each shot's narration, submit the video, wait, save the result.
 
 Usage: python examples/submit_video.py film.json output_folder [sheet|final]
+Needs SHOTLOOM_API_KEY, and SHOTLOOM_URL when the service is not on this machine.
 film.json is a video spec in which every shot carries "audio_file" (path to its wav) instead of "audio_id".
 """
 import json
@@ -11,6 +12,7 @@ import urllib.request
 from pathlib import Path
 
 SERVICE = os.environ.get("SHOTLOOM_URL", "http://127.0.0.1:8300")
+API_KEY = os.environ["SHOTLOOM_API_KEY"]
 WAIT_SECONDS = 60
 
 
@@ -54,12 +56,13 @@ def wait_for_video(video_id: str) -> dict:
 
 def save_result(url: str, output_folder: Path, quality: str) -> None:
     name = "video.mp4" if url.endswith("/file") else f"sheet_{quality}_{url.rsplit('/', 1)[1]}.jpg"
-    with urllib.request.urlopen(SERVICE + url) as response:
+    request = urllib.request.Request(SERVICE + url, headers={"X-API-Key": API_KEY})
+    with urllib.request.urlopen(request) as response:
         (output_folder / name).write_bytes(response.read())
 
 
 def call(path: str, body: bytes | None = None, content_type: str = "application/octet-stream") -> dict:
-    request = urllib.request.Request(SERVICE + path, data=body, headers={"Content-Type": content_type})
+    request = urllib.request.Request(SERVICE + path, data=body, headers={"Content-Type": content_type, "X-API-Key": API_KEY})
     with urllib.request.urlopen(request, timeout=WAIT_SECONDS + 30) as response:
         return json.loads(response.read())
 

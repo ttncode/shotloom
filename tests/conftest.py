@@ -17,7 +17,13 @@ MANIFEST = {
     },
     "backgrounds": {"room": {"ground": 0.73, "light": [255, 232, 214], "description": "A grey room."}},
 }
+API_KEY = "test-key"
 POSE_SIZES = {("hero", "default"): (300, 600), ("hero", "lying"): (900, 300), ("lamp", "default"): (200, 200)}
+
+
+@pytest.fixture(autouse=True)
+def api_key(monkeypatch) -> None:
+    monkeypatch.setenv("SHOTLOOM_API_KEY", API_KEY)
 
 
 @pytest.fixture

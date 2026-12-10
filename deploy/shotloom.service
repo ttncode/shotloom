@@ -1,4 +1,5 @@
-# systemd user unit: copy to ~/.config/systemd/user/, set the two paths, then
+# systemd user unit: copy to ~/.config/systemd/user/, set the paths, put the key in ~/.config/shotloom.env
+# as SHOTLOOM_API_KEY=<key> (chmod 600), then
 #   systemctl --user enable --now shotloom && loginctl enable-linger "$USER"
 [Unit]
 Description=Shotloom video service
@@ -7,6 +8,7 @@ After=network.target
 [Service]
 WorkingDirectory=/path/to/shotloom
 Environment=SHOTLOOM_DATA=/path/to/shotloom/data
+EnvironmentFile=%h/.config/shotloom.env
 ExecStart=/path/to/shotloom/.venv/bin/python -m shotloom
 Restart=on-failure
 
