@@ -1,0 +1,215 @@
+# Shotloom
+
+Shotloom is a small HTTP service that turns a shot list and recorded narration into a captioned, vertical cartoon short. A script-writing agent names characters, poses and backgrounds from a channel's catalog; Shotloom places them, moves the camera, times the captions to the voice and returns an mp4. It runs on one CPU, with no GPU and no paid API.
+
+It is for people who run several short-video channels and want an agent to produce the films, while the look of each channel stays fixed.
+
+**Status:** version 0.1.0, early. The API below works and is covered by tests, but nothing is released or packaged yet, and the spec may still change.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant A as Calling agent
+    participant V as Voice service
+    participant S as Shotloom
+    A->>S: GET /channels/{channel}/catalog
+    Note over A: writes the script, one sentence per shot
+    A->>V: record each sentence
+    A->>S: POST /audio (one wav per shot)
+    A->>S: POST /videos, quality "sheet"
+    S-->>A: review sheets (two frames per shot)
+    A->>S: POST /videos, quality "final"
+    S-->>A: video.mp4
+```
+
+Three rules keep the films consistent:
+
+- **The caller sends names, never pixels.** A shot picks a `layout` and fills its slots; Shotloom owns every coordinate.
+- **Only catalog art is allowed.** A name that is not in the channel's catalog is refused with the list of names that are.
+- **One shot is one audio clip.** The shot lasts as long as its clip, so voice, picture and captions cannot drift apart.
+
+Shotloom contains no language model and does not record voices. Writing the script, recording the narration, fact-checking and uploading belong to the caller.
+
+## Requirements
+
+- Linux (the render lock uses `fcntl`)
+- Python 3.12 or newer and [uv](https://docs.astral.sh/uv/)
+- `ffmpeg` and `ffprobe` on the `PATH`
+- Noto Sans Bold at `/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf` (Debian/Ubuntu: `fonts-noto-core`), or another bold font set through `SHOTLOOM_FONT`
+
+## Quick start
+
+```bash
+uv sync
+uv run pytest                 # draws a tiny test channel and renders a film through the API
+uv run python -m shotloom     # serves on http://127.0.0.1:8300
+```
+
+The service starts with an empty catalog, so add a channel before submitting a video (see [Catalog](#catalog)). Then, with a film description whose shots carry `audio_file` paths:
+
+```bash
+uv run python examples/submit_video.py film.json out/ sheet    # review sheets, a few seconds
+uv run python examples/submit_video.py film.json out/ final    # the mp4
+```
+
+[`examples/submit_video.py`](examples/submit_video.py) is the whole caller flow in one short script and uses only the standard library.
+
+## API
+
+| Request | Answer |
+|---|---|
+| `GET /channels/{channel}/catalog` | Styles, assets with poses, backgrounds, layouts, actions, limits, `catalog_version` |
+| `POST /audio` (body: one 16-bit PCM wav) | `audio_id`, `seconds`, `warnings` |
+| `POST /videos` (body: a spec) | `202 {"video_id"}` or `422 {"errors": [...]}` |
+| `GET /videos/{id}?wait=60` | `status`, `progress`, `seconds`, `video_url`, `sheet_urls`, `checks`, `error` |
+| `GET /videos/{id}/file`, `GET /videos/{id}/sheets/{n}` | The mp4, a review sheet (JPEG) |
+| `GET /health` | `{"status": "ok"}` |
+
+Interactive documentation is served at `/docs` while the service runs.
+
+### The spec
+
+```json
+{
+  "spec_version": 1,
+  "channel": "my_channel",
+  "style": "e_v1",
+  "quality": "sheet",
+  "shots": [
+    {
+      "text": "Six in the morning. Your alarm rings.",
+      "audio_id": "3f9a1c0b5d2e7a44",
+      "background": "bedroom",
+      "layout": "duo",
+      "cast": [
+        {"asset": "visitor", "pose": "puzzled", "action": "sway"},
+        {"asset": "alarm_clock", "action": "ring"}
+      ],
+      "title": ""
+    }
+  ]
+}
+```
+
+- `quality` is `sheet` (contact sheets only, seconds to make) or `final` (the mp4, plus the same sheets).
+- `cast` fills the layout's slots in order, back to front. `pose` defaults to `default`, `action` to `still`.
+- `then_pose` on a cast member swaps the pose halfway through the shot.
+- `title` is optional large text near the top, at most three lines.
+
+### Layouts and actions
+
+| Layout | Cast | Use |
+|---|---|---|
+| `empty` | 0 | The place alone, for a title or to open a new place |
+| `wide` | 1 | One small figure in a wide view |
+| `solo` | 1 | One figure in the centre, medium shot |
+| `duo` | 2 | Two side by side; the first stands left |
+| `closeup` | 1 | One small prop filling the frame |
+
+Actions: `still`, `sway`, `bob`, `hop`, `shiver`, `ring`, `flicker`, `rise`. The catalog endpoint describes each one.
+
+### Errors
+
+A refused spec lists every problem at once, each with the accepted values, so the caller can repair it in one pass:
+
+```json
+{"errors": [{"shot": 3, "field": "cast.0.pose", "value": "flying",
+             "allowed": ["default", "lying"], "message": "not in the catalog"}]}
+```
+
+Shotloom also refuses what would look broken on screen: a cutout that leaves the frame, a title that covers the cast, a caption too wide for the frame, clips with different sample rates.
+
+`POST /audio` answers with warnings rather than a refusal when a clip is shorter than 1.5 s, longer than 7 s, silent or clipped.
+
+### Same request, same video
+
+`video_id` is a hash of the spec and the catalog version. Submitting the same spec again returns the same id without rendering twice; a failed video renders again when resubmitted.
+
+## Catalog
+
+A channel is a folder under the data folder. Nothing is drawn by the service: each picture is made and approved by a person, then placed here.
+
+```text
+data/catalog/<channel>/
+  catalog.json
+  <style>/poses/<asset>/<pose>.png           transparent cutout, trimmed to its content
+  <style>/backgrounds/<name>.png             9:16 picture
+  <style>/backgrounds/<name>.nearness.png    depth map, written by tools/estimate_nearness.py
+```
+
+`catalog.json` names the assets and how to stage them:
+
+```json
+{
+  "assets": {
+    "visitor": {"kind": "character", "description": "A friendly visitor.", "poses": {
+      "puzzled": {"height": 940, "description": "Scratches head."}
+    }},
+    "campfire": {"kind": "prop", "casts_shadow": false, "poses": {"default": {"height": 380}}},
+    "bed": {"kind": "prop", "may_leave_frame": true, "poses": {"default": {"height": 420}}}
+  },
+  "backgrounds": {
+    "bedroom": {"ground": 0.73, "light": [255, 232, 214], "description": "Bedroom at dawn."}
+  }
+}
+```
+
+- `height`: the cutout's height in pixels on the 1080x1920 frame, before the layout scales it.
+- `ground`: how far down the background the ground line lies (0 = top, 1 = bottom). Feet are placed on it.
+- `light`: the colour of the scene's light; cutouts are tinted by it.
+
+The two styles are `e_v1` (hand-drawn look, oval shadows) and `e_v2` (glossy 3D look, silhouette shadows). A channel offers a style when it has a folder for it, and an asset or background is listed for a style only when its files exist there.
+
+Depth maps need the optional extra, which the service itself never loads:
+
+```bash
+uv sync --extra catalog
+uv run python tools/estimate_nearness.py data/catalog/<channel>/<style>/backgrounds/*.png
+```
+
+## What the film looks like
+
+- 1080x1920, 24 fps, H.264 High, yuv420p, tagged BT.709, CRF 17, fast start
+- AAC audio at 48 kHz, mastered to about -16 LUFS with true peak held under -1.5 dBTP; the measured loudness and true peak come back in `checks`
+- Bold white captions of up to three words that never run across a comma or a sentence end
+- A slow push-in on every shot, with near parts of the background sliding more than far parts
+
+## Running it for real
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SHOTLOOM_DATA` | `./data` | Catalog, uploaded audio and jobs |
+| `SHOTLOOM_PORT` | `8300` | Port on `127.0.0.1` |
+| `SHOTLOOM_FONT` | Noto Sans Bold | Font for captions and titles |
+| `SHOTLOOM_KEEP_DAYS` | `7` | Days before finished jobs and audio clips are deleted |
+
+- **No login.** The service binds to `127.0.0.1` only. Do not expose the port to a network without putting authentication in front of it.
+- **One render at a time.** Videos wait in a queue. A render holds `data/machine.lock`; run other heavy work on the same machine under `flock data/machine.lock <command>` to take turns with it.
+- **Restarts are safe.** Each job is a folder with a `job.json`. On start-up, queued jobs wait again and an interrupted render starts over. A job interrupted twice is marked `failed` with `interrupted twice`.
+- **Start on boot.** [`deploy/shotloom.service`](deploy/shotloom.service) is an example systemd user unit.
+
+## Project layout
+
+```text
+shotloom/api.py       HTTP routes
+shotloom/spec.py      the spec and its check against the catalog
+shotloom/catalog.py   reading a channel's catalog
+shotloom/stage.py     layouts, actions, and what cannot fit on screen
+shotloom/render.py    frames, review sheets, the mp4
+shotloom/text.py      caption splitting, timing and drawing
+shotloom/audio.py     clip checks, joining, loudness
+shotloom/jobs.py      the queue and restart recovery
+shotloom/storage.py   every path in one place
+```
+
+## Known limits
+
+- Captions are timed by letter count inside each shot, not by the spoken words, so a caption can lead or lag the voice slightly in a long shot.
+- No music or sound effects.
+- No endpoint draws new art or deletes a video.
+- Titles are not checked against busy parts of a background, such as a sun behind the text.
+
+## License
+
+No license has been chosen yet. Until one is added, the code is published for reading only.
