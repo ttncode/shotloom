@@ -13,7 +13,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from shotloom import audio, text
 from shotloom.catalog import STYLES, WHITE_LIGHT, Catalog
-from shotloom.spec import VideoSpec
+from shotloom.spec import VideoSpec, shots_as_drawn
 from shotloom.stage import ACTIONS, CAPTION_Y, GROUND_Y, HEIGHT, TITLE_Y, WIDTH, Actor, CameraMove, StagedShot, stage_shot
 
 # Hides the frame edges that the parallax shift would otherwise pull into view.
@@ -32,7 +32,7 @@ CRF, AUDIO_BITRATE = "17", "160k"
 
 def render_video(spec: VideoSpec, catalog: Catalog, folder: Path, report_progress: Callable[[float], None]) -> dict:
     """Writes sheet_N.jpg into the folder, plus video.mp4 for final quality. Returns what was written and measured."""
-    shots = [stage_shot(shot, number, spec.style, catalog) for number, shot in enumerate(spec.shots)]
+    shots = [stage_shot(shot, number, spec.style, catalog) for number, shot in enumerate(shots_as_drawn(spec))]
     seconds = round(sum(shot.seconds for shot in shots), 3)
 
     if spec.quality == "sheet":
@@ -85,8 +85,9 @@ def render_frame(shot: StagedShot, style: str, number: int) -> Image.Image:
         place_actor(picture, actor, shot, STYLES[style], progress)
     if shot.title:
         text.draw_title(picture, shot.title, (WIDTH / 2, TITLE_Y))
-    captions = text.time_captions(shot.text, shot.seconds - audio.PAUSE_AFTER_SHOT)
-    text.draw_caption(picture, text.caption_at(captions, seconds), (WIDTH / 2, CAPTION_Y))
+    if shot.text:
+        captions = text.time_captions(shot.text, shot.seconds - audio.PAUSE_AFTER_SHOT)
+        text.draw_caption(picture, text.caption_at(captions, seconds), (WIDTH / 2, CAPTION_Y))
     return picture.convert("RGB")
 
 

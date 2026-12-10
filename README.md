@@ -103,6 +103,7 @@ The service documents itself, so an agent needs only the base URL:
 ```
 
 - `quality` is `sheet` (contact sheets only, seconds to make) or `final` (the mp4, plus the same sheets).
+- `captions` (optional, default `true`): set `false` for a video without captions; `text` may then be left out. Titles are still drawn.
 - `cast` fills the layout's slots in order, back to front. `pose` defaults to `default`, `action` to `still`.
 - `then_pose` on a cast member swaps the pose halfway through the shot.
 - `title` is optional large text near the top, at most three lines.
@@ -194,7 +195,7 @@ uv run python tools/estimate_nearness.py data/catalog/<style>/backgrounds/*.png
 
 - 1080x1920, 24 fps, H.264 High, yuv420p, tagged BT.709, CRF 17, fast start
 - AAC audio at 48 kHz, mastered to about -16 LUFS with true peak held under -1.5 dBTP; the measured loudness and true peak come back in `checks`
-- Bold white captions of up to three words that never run across a comma or a sentence end
+- Bold white captions of up to three words that never run across a comma or a sentence end (off with `"captions": false`)
 - A slow push-in on every shot, with near parts of the background sliding more than far parts
 
 ## Running it for real

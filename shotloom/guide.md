@@ -37,6 +37,7 @@ A shot lasts as long as its clip plus a 0.22 s pause, rounded up to a whole fram
   "spec_version": 1,
   "style": "e_v1",
   "quality": "sheet",
+  "captions": true,
   "shots": [
     {
       "text": "Six in the morning. Your alarm rings.",
@@ -58,8 +59,9 @@ A shot lasts as long as its clip plus a 0.22 s pause, rounded up to a whole fram
 | `spec_version` | Always `1`. |
 | `style` | A style from `/catalog`. One style for the whole video. `e_v1` is a flat hand-drawn look with black outlines; `e_v2` is a glossy 3D look. Both use the same asset and pose names. |
 | `quality` | `sheet` or `final`. |
+| `captions` | Optional, default `true`. `false` renders the whole video without captions; titles are still drawn. Most viewers of shorts watch muted, so leave captions on unless you were asked for a video without them. |
 | `shots` | 1 to 60 shots, played in order. |
-| `shots[].text` | The exact words spoken in this shot's clip, 1 to 400 characters. Captions are cut from it. |
+| `shots[].text` | The exact words spoken in this shot's clip, at most 400 characters. Captions are cut from it. Required unless `captions` is `false`; then it is ignored and may be left out. |
 | `shots[].audio_id` | From `POST /audio`. One clip per shot. |
 | `shots[].background` | A background of the chosen style from `/catalog`. |
 | `shots[].layout` | One of the layouts below. |
@@ -128,6 +130,7 @@ Unknown fields are refused. There is no field for positions, sizes, camera or ca
 | `too wide for this slot` | Move that cutout to a layout with a centre slot: `solo` or `wide`. |
 | `too tall for this layout` | Use `wide`, or another pose. |
 | title `covers the cast` | Drop or shorten the title, or use `wide` or `empty`. |
+| `captions need the spoken words` | Put the shot's sentence in `text`, or set `"captions": false` for the whole video. |
 | title or caption `too wide for the frame` | Shorten it; break a title into lines with `\n`. |
 | `channels and sample rate differ` | Record all clips with the same settings. |
 

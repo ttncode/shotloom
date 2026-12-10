@@ -6,7 +6,8 @@ from fastapi.testclient import TestClient
 from shotloom import audio, jobs, stage, storage, text
 from shotloom.api import app
 from shotloom.catalog import load_catalog
-from shotloom.spec import VideoSpec, find_spec_errors
+from shotloom.render import render_frame
+from shotloom.spec import VideoSpec, find_spec_errors, shots_as_drawn
 from tests.conftest import make_wav
 
 
@@ -32,6 +33,29 @@ def test_unknown_names_come_back_with_what_is_allowed(catalog):
     assert errors["background"]["allowed"] == ["room"]
     assert errors["cast.0.pose"]["allowed"] == ["default", "lying"]
     assert errors["cast.0.pose"]["shot"] == 0
+
+
+def test_captions_can_be_switched_off_and_then_text_is_optional(catalog):
+    audio_id = audio.store_audio(make_wav()).audio_id
+    without_text = make_spec(audio_id, text="")
+
+    refused = find_spec_errors(VideoSpec.model_validate(without_text), load_catalog())
+    silent = VideoSpec.model_validate({**without_text, "captions": False})
+    spoken = VideoSpec.model_validate(make_spec(audio_id))
+
+    assert [error["field"] for error in refused] == ["text"]
+    assert find_spec_errors(silent, load_catalog()) == []
+    assert frame_without_caption_differs(spoken, {"captions": False})
+
+
+def frame_without_caption_differs(spec: VideoSpec, change: dict) -> bool:
+    def first_frame(spec: VideoSpec):
+        shot = stage.stage_shot(shots_as_drawn(spec)[0], 0, spec.style, load_catalog())
+        return render_frame(shot, spec.style, 0)
+
+    captioned, plain = first_frame(spec), first_frame(spec.model_copy(update=change))
+    below_ground = (0, stage.GROUND_Y + 20, stage.WIDTH, stage.HEIGHT)
+    return captioned.crop(below_ground).tobytes() != plain.crop(below_ground).tobytes()
 
 
 def test_a_cutout_that_leaves_the_frame_is_refused(catalog):

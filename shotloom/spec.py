@@ -23,7 +23,7 @@ class CastMember(BaseModel):
 class ShotSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    text: str = Field(min_length=1, max_length=400)
+    text: str = Field(default="", max_length=400)
     audio_id: str
     background: str
     layout: str = Field(json_schema_extra={"enum": list(stage.LAYOUTS)})
@@ -37,6 +37,7 @@ class VideoSpec(BaseModel):
     spec_version: Literal[1]
     style: str
     quality: Literal["sheet", "final"]
+    captions: bool = True
     shots: list[ShotSpec] = Field(min_length=1, max_length=MOST_SHOTS)
 
 
@@ -46,10 +47,19 @@ def find_spec_errors(spec: VideoSpec, catalog: Catalog) -> list[dict]:
         return [describe_error(None, "style", spec.style, catalog.styles())]
 
     errors = []
-    for number, shot in enumerate(spec.shots):
+    for number, shot in enumerate(shots_as_drawn(spec)):
+        if spec.captions and not shot.text.strip():
+            errors.append(describe_error(number, "text", shot.text, None, "captions need the spoken words; or set captions to false"))
         name_errors = find_name_errors(shot, number, spec.style, catalog)
         errors += name_errors or find_staging_errors(shot, number, spec.style, catalog)
     return errors + find_mixed_audio_errors(spec)
+
+
+def shots_as_drawn(spec: VideoSpec) -> list[ShotSpec]:
+    """The shots with their text blanked when the video has no captions, so nothing downstream draws or measures it."""
+    if spec.captions:
+        return spec.shots
+    return [shot.model_copy(update={"text": ""}) for shot in spec.shots]
 
 
 def find_name_errors(shot: ShotSpec, number: int, style: str, catalog: Catalog) -> list[dict]:
