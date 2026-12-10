@@ -72,6 +72,7 @@ def test_agent_guide_names_every_layout_and_action_the_code_has():
         assert f"| `{name}` |" in guide, name
     assert schema["ShotSpec"]["properties"]["layout"]["enum"] == list(stage.LAYOUTS)
     assert schema["CastMember"]["properties"]["action"]["enum"] == list(stage.ACTIONS)
+    assert set(schema["SpecError"]["properties"]) == {"shot", "field", "value", "allowed", "message"}
 
 
 def test_sheet_then_final_through_the_api(catalog):

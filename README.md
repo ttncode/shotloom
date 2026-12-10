@@ -111,10 +111,10 @@ The service documents itself, so an agent needs only the base URL:
 | Layout | Cast | Use |
 |---|---|---|
 | `empty` | 0 | The place alone, for a title or to open a new place |
-| `wide` | 1 | One small figure in a wide view |
+| `wide` | 1 | One figure at four fifths size, with more of the place around it |
 | `solo` | 1 | One figure in the centre, medium shot |
 | `duo` | 2 | Two side by side; the first stands left |
-| `closeup` | 1 | One small prop filling the frame |
+| `closeup` | 1 | One small prop shown large in the centre |
 
 | Action | Movement |
 |---|---|

@@ -1,11 +1,13 @@
 """The HTTP face of the service: read the catalog, send narration clips, submit a video, fetch the result."""
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel
 
 from shotloom import audio, jobs, storage
 from shotloom.catalog import Catalog, load_catalog
@@ -14,6 +16,40 @@ from shotloom.spec import VideoSpec, describe_error, find_spec_errors
 LARGEST_AUDIO_BYTES = 20 * 1024 * 1024
 LONGEST_WAIT_SECONDS = 120
 PACKAGE_FOLDER = Path(__file__).parent
+WAV_BODY = {"requestBody": {"required": True, "content": {"audio/wav": {"schema": {"type": "string", "format": "binary"}}}}}
+
+
+class AudioAnswer(BaseModel):
+    audio_id: str
+    seconds: float
+    warnings: list[str]
+
+
+class VideoAccepted(BaseModel):
+    video_id: str
+
+
+class SpecError(BaseModel):
+    shot: int | None
+    field: str
+    value: Any
+    allowed: list | None
+    message: str
+
+
+class SpecRefused(BaseModel):
+    errors: list[SpecError]
+
+
+class VideoAnswer(BaseModel):
+    video_id: str
+    status: Literal["queued", "rendering", "ready", "failed"]
+    progress: float
+    seconds: float | None
+    video_url: str | None
+    sheet_urls: list[str]
+    checks: dict[str, float]
+    error: str | None
 
 
 @asynccontextmanager
@@ -43,7 +79,7 @@ def read_agent_guide() -> FileResponse:
 
 @app.get("/catalog")
 def read_catalog() -> dict:
-    """The art a spec may name right now. Layouts, actions and limits never change at runtime; they are in the README."""
+    """The art a spec may name right now. Layouts, actions and limits never change at runtime; they are in /guide.md."""
     catalog = load_catalog()
     return {
         "catalog_version": catalog.version,
@@ -62,7 +98,7 @@ def describe_style(catalog: Catalog, style: str) -> dict:
     }
 
 
-@app.post("/audio")
+@app.post("/audio", response_model=AudioAnswer, openapi_extra=WAV_BODY)
 async def send_audio(request: Request) -> dict:
     """Body: the bytes of one 16-bit PCM wav, the narration of one shot."""
     try:
@@ -81,7 +117,7 @@ async def read_body_up_to(request: Request, most_bytes: int) -> bytes:
     return bytes(body)
 
 
-@app.post("/videos", status_code=202)
+@app.post("/videos", status_code=202, response_model=VideoAccepted, responses={422: {"model": SpecRefused}})
 def submit_video(spec: VideoSpec):
     catalog = load_catalog()
     errors = find_spec_errors(spec, catalog)
@@ -104,19 +140,19 @@ def describe_malformed_field(problem: dict) -> dict:
     return describe_error(shot, ".".join(map(str, field_path)), problem.get("input"), None, problem["msg"])
 
 
-@app.get("/videos/{video_id}")
+@app.get("/videos/{video_id}", response_model=VideoAnswer)
 def read_video(video_id: str, wait: float = 0) -> dict:
     """With ?wait=N the answer is held up to N seconds, until the video is ready or failed."""
     return jobs.describe_job(find_job(video_id, min(max(wait, 0), LONGEST_WAIT_SECONDS)))
 
 
-@app.get("/videos/{video_id}/file")
+@app.get("/videos/{video_id}/file", response_class=FileResponse, responses={200: {"content": {"video/mp4": {}}}})
 def download_video(video_id: str) -> FileResponse:
     find_job(video_id)
     return send_job_file(video_id, "video.mp4", "video/mp4")
 
 
-@app.get("/videos/{video_id}/sheets/{number}")
+@app.get("/videos/{video_id}/sheets/{number}", response_class=FileResponse, responses={200: {"content": {"image/jpeg": {}}}})
 def download_sheet(video_id: str, number: int) -> FileResponse:
     find_job(video_id)
     return send_job_file(video_id, f"sheet_{number}.jpg", "image/jpeg")

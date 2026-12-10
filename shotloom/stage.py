@@ -40,10 +40,10 @@ class Layout:
 
 LAYOUTS = {
     "empty": Layout("The place alone, no cast. Use it for a title or to open a new place.", 1.15, 0.08, ()),
-    "wide": Layout("One small figure in a wide view of the place.", 1.0, 0.08, (Slot(540, 0.8),)),
+    "wide": Layout("One figure at four fifths size, with more of the place around it.", 1.0, 0.08, (Slot(540, 0.8),)),
     "solo": Layout("One figure in the centre, medium shot.", 1.2, 0.08, (Slot(540, 1.0),)),
     "duo": Layout("Two side by side; the first cast member stands left.", 1.3, 0.08, (Slot(310, 0.9), Slot(770, 0.9))),
-    "closeup": Layout("One small prop filling the frame.", 1.5, 0.14, (Slot(540, 2.0),)),
+    "closeup": Layout("One small prop shown large in the centre.", 1.5, 0.14, (Slot(540, 2.0),)),
 }
 
 
