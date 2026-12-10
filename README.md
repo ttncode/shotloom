@@ -41,10 +41,12 @@ Shotloom contains no language model and does not record voices. Writing the scri
 ## Quick start
 
 ```bash
-uv sync
-uv run pytest                 # draws a tiny test catalog and renders a film through the API
-uv run python -m shotloom     # serves on http://127.0.0.1:8300
+make setup    # uv sync
+make test     # draws a tiny test catalog and renders a film through the API
+make dev      # serves on http://127.0.0.1:8300
 ```
+
+`make help` lists every target; each wraps one `uv` command.
 
 The service starts with an empty catalog, so add art before submitting a video (see [Catalog](#catalog)). Then, with a film description whose shots carry `audio_file` paths:
 
