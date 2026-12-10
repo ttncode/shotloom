@@ -1,0 +1,164 @@
+# Shotloom agent guide
+
+Shotloom renders a vertical cartoon short (1080x1920, captions burned in) from a spec you write and narration clips you record. You name things; the service decides every position, the camera move and the caption timing. You never send coordinates or pictures.
+
+Shotloom does not write scripts, record voices, check facts or upload. Those are yours.
+
+## Call order
+
+1. `GET /catalog` — learn which art exists. Do this before every script; the art changes.
+2. Write the script as shots: one sentence of narration per shot.
+3. Record one wav per shot with your voice service.
+4. `POST /audio` once per wav. Keep each `audio_id`.
+5. `POST /videos` with `"quality": "sheet"`. Takes seconds.
+6. `GET /videos/{video_id}?wait=60` until `status` is `ready`, then look at every image in `sheet_urls`.
+7. Fix the spec and repeat from step 5 until the sheets look right.
+8. `POST /videos` with the same spec and `"quality": "final"`. Takes several minutes.
+9. `GET /videos/{video_id}?wait=60` until `ready`, then download `video_url`.
+
+Videos render one at a time. A second request waits in the queue with `status: "queued"`.
+
+## Sending audio
+
+`POST /audio` with the raw bytes of one wav as the request body.
+
+- 16-bit PCM wav, at most 60 s and 20 MB.
+- All clips of one video must have the same sample rate and channel count.
+- Answer: `{"audio_id": "...", "seconds": 2.48, "warnings": []}`.
+- A warning is advice, not a refusal. Act on it: re-record a `silent` or `clipped` clip; split a sentence that is `longer than 7.0 s`; merge or lengthen one that is `shorter than 1.5 s`.
+- The same bytes always give the same `audio_id`. Clips are deleted after some days, so send them again if a video is refused for `unknown audio`.
+
+A shot lasts exactly as long as its clip plus a 0.22 s pause. The video's length is the sum of its shots.
+
+## The spec
+
+```json
+{
+  "spec_version": 1,
+  "style": "e_v1",
+  "quality": "sheet",
+  "shots": [
+    {
+      "text": "Six in the morning. Your alarm rings.",
+      "audio_id": "3f9a1c0b5d2e7a44",
+      "background": "bedroom",
+      "layout": "duo",
+      "cast": [
+        {"asset": "caveman", "pose": "puzzled", "action": "sway"},
+        {"asset": "alarm_clock", "action": "ring"}
+      ],
+      "title": ""
+    }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `spec_version` | Always `1`. |
+| `style` | A style from `/catalog`. One style for the whole video. |
+| `quality` | `sheet` or `final`. |
+| `shots` | 1 to 60 shots, played in order. |
+| `shots[].text` | The exact words spoken in this shot's clip, 1 to 400 characters. Captions are cut from it. |
+| `shots[].audio_id` | From `POST /audio`. One clip per shot. |
+| `shots[].background` | A background of the chosen style from `/catalog`. |
+| `shots[].layout` | One of the layouts below. |
+| `shots[].cast` | Exactly as many members as the layout takes, in slot order. Later members are drawn in front. |
+| `shots[].cast[].asset` | An asset of the chosen style from `/catalog`. |
+| `shots[].cast[].pose` | A pose of that asset. Defaults to `default`; characters usually have no `default`, so name one. |
+| `shots[].cast[].action` | One of the actions below. Defaults to `still`. |
+| `shots[].cast[].then_pose` | Optional second pose. The cutout switches to it halfway through the shot. |
+| `shots[].title` | Optional large text near the top: a year, a name, a number. At most 60 characters and 3 lines; break lines with `\n`. |
+
+Unknown fields are refused. There is no field for positions, sizes, camera or caption timing.
+
+## Layouts
+
+| Layout | Cast | Use it for |
+|---|---|---|
+| `empty` | 0 | The place alone: a title card, or the first look at a new place |
+| `wide` | 1 | One small figure in a wide view |
+| `solo` | 1 | One figure in the centre, medium shot. The default choice |
+| `duo` | 2 | Two side by side; the first cast member stands left |
+| `closeup` | 1 | One small prop filling the frame |
+
+- Wide cutouts (a figure lying down) only fit a centre slot: use `solo` or `wide`, not `duo`.
+- Tall figures do not fit `closeup`; it is for props.
+
+## Actions
+
+| Action | Movement |
+|---|---|
+| `still` | Stands still |
+| `sway` | Leans gently side to side: thinking, content |
+| `bob` | Slow breathing movement: sleeping, sitting |
+| `hop` | Small happy bounces |
+| `shiver` | Fast trembling: cold, afraid |
+| `ring` | Fast rattling tilt: an alarm clock, a phone |
+| `flicker` | Quick small tilt: a fire, a candle |
+| `rise` | Shoots up from below the frame, then bounces: startled, waking |
+
+## Writing good shots
+
+- One sentence per shot, 1.5 to 7 s when spoken. Split long sentences into two shots.
+- Change the picture between neighbouring shots: another pose, layout or background. Two identical shots in a row read as a frozen video.
+- Use a title only for a fact worth reading: a year, a place, a number. A title above a tall figure is refused; use `wide` or `empty` for that shot.
+- Use `then_pose` for a change inside one sentence, for example asleep then awake.
+- Pick the pose whose description in `/catalog` matches the sentence. Do not invent names.
+
+## When a spec is refused
+
+`POST /videos` answers `422` with every problem at once:
+
+```json
+{"errors": [
+  {"shot": 3, "field": "cast.0.pose", "value": "flying",
+   "allowed": ["startled", "puzzled", "sleeping"], "message": "not in the catalog"}
+]}
+```
+
+`shot` is the shot's position counted from 0, or `null` for a problem of the whole spec.
+
+| Message says | Do this |
+|---|---|
+| `not in the catalog` | Replace `value` with one of `allowed`. |
+| `layout ... takes exactly N cast` | Give that shot N cast members, or pick another layout. |
+| `unknown audio` | Send the wav to `POST /audio` and use the returned id. |
+| `too wide for this slot` | Move that cutout to a layout with a centre slot: `solo` or `wide`. |
+| `too tall for this layout` | Use `wide`, or another pose. |
+| title `covers the cast` | Drop or shorten the title, or use `wide` or `empty`. |
+| title or caption `too wide for the frame` | Shorten it; break a title into lines with `\n`. |
+| `channels and sample rate differ` | Record all clips with the same settings. |
+
+Repair every listed error, then submit again.
+
+## Reading the result
+
+`GET /videos/{video_id}?wait=60` holds the answer up to 60 s (at most 120) and returns:
+
+```json
+{"video_id": "a9e11402460ee7be", "status": "ready", "progress": 1.0, "seconds": 61.875,
+ "video_url": "/videos/a9e11402460ee7be/file",
+ "sheet_urls": ["/videos/a9e11402460ee7be/sheets/0"],
+ "checks": {"lufs": -16.5, "true_peak_dbtp": -1.9}, "error": null}
+```
+
+- `status`: `queued`, `rendering`, `ready` or `failed`. Keep asking while it is `queued` or `rendering`.
+- `failed`: read `error`. Submitting the same spec again retries it. `interrupted twice` means the machine restarted during the render two times; retry once, then report it.
+- `video_url` is `null` for `sheet` quality.
+- `checks` (final only): loudness should be near -16 LUFS and the true peak at or below -1.5 dBTP.
+- The same spec always gives the same `video_id` and is not rendered twice. Results are deleted after some days; download what you need.
+
+## Reviewing a sheet
+
+Each sheet image holds up to six frames, read left to right, top to bottom. Every shot gives two frames in order: one early in the shot, one late (after a `then_pose` switch).
+
+Before asking for `final`, check on every frame:
+
+- The pose fits the sentence in the caption.
+- No figure is cut by the frame edge or hidden behind another.
+- A title is readable against the background behind it; the service does not check this.
+- Neighbouring shots do not look the same.
+- The caption has no spelling mistake; it comes straight from `text`.
+
+The sheet shows pictures only. It cannot show motion or sound.

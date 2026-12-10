@@ -1,5 +1,6 @@
 """The HTTP face of the service: read the catalog, send narration clips, submit a video, fetch the result."""
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
@@ -12,6 +13,7 @@ from shotloom.spec import VideoSpec, describe_error, find_spec_errors
 
 LARGEST_AUDIO_BYTES = 20 * 1024 * 1024
 LONGEST_WAIT_SECONDS = 120
+PACKAGE_FOLDER = Path(__file__).parent
 
 
 @asynccontextmanager
@@ -26,6 +28,17 @@ app = FastAPI(title="Shotloom", lifespan=lifespan)
 @app.get("/health")
 def check_health() -> dict:
     return {"status": "ok"}
+
+
+@app.get("/llms.txt", include_in_schema=False)
+def read_agent_index() -> FileResponse:
+    """The llms.txt convention: a short index that tells an agent where the guide, the schema and the catalog are."""
+    return FileResponse(PACKAGE_FOLDER / "llms.txt", media_type="text/markdown; charset=utf-8")
+
+
+@app.get("/guide.md", include_in_schema=False)
+def read_agent_guide() -> FileResponse:
+    return FileResponse(PACKAGE_FOLDER / "guide.md", media_type="text/markdown; charset=utf-8")
 
 
 @app.get("/catalog")

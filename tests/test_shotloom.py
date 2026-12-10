@@ -3,7 +3,7 @@ import subprocess
 
 from fastapi.testclient import TestClient
 
-from shotloom import audio, jobs, storage, text
+from shotloom import audio, jobs, stage, storage, text
 from shotloom.api import app
 from shotloom.catalog import load_catalog
 from shotloom.spec import VideoSpec, find_spec_errors
@@ -60,6 +60,18 @@ def test_restart_requeues_an_interrupted_job_once_then_fails_it(catalog):
     assert jobs.take_next() == "first"
     assert jobs.read_job("second") == {"video_id": "second", "status": "failed", "attempts": 2, "created": 1.0,
                                        "error": "interrupted twice"}
+
+
+def test_agent_guide_names_every_layout_and_action_the_code_has():
+    with TestClient(app) as client:
+        index, guide = client.get("/llms.txt").text, client.get("/guide.md").text
+        schema = client.get("/openapi.json").json()["components"]["schemas"]
+
+    assert "/guide.md" in index and "/catalog" in index
+    for name in [*stage.LAYOUTS, *stage.ACTIONS]:
+        assert f"| `{name}` |" in guide, name
+    assert schema["ShotSpec"]["properties"]["layout"]["enum"] == list(stage.LAYOUTS)
+    assert schema["CastMember"]["properties"]["action"]["enum"] == list(stage.ACTIONS)
 
 
 def test_sheet_then_final_through_the_api(catalog):

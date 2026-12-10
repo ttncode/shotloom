@@ -66,7 +66,16 @@ uv run python examples/submit_video.py film.json out/ final    # the mp4
 | `GET /videos/{id}/file`, `GET /videos/{id}/sheets/{n}` | The mp4, a review sheet (JPEG) |
 | `GET /health` | `{"status": "ok"}` |
 
-Interactive documentation is served at `/docs` while the service runs.
+### How an agent learns the API
+
+The service documents itself, so an agent needs only the base URL:
+
+| Path | What it is |
+|---|---|
+| `/llms.txt` | Short index for agents, following the [llms.txt](https://llmstxt.org/) convention; links to the three below |
+| `/guide.md` | The agent guide: call order, the spec field by field, layouts, actions, how to repair a refused spec, how to review a sheet |
+| `/openapi.json` | Machine-readable schema of every path and field |
+| `/docs` | The same schema as a web page for people (Swagger UI) |
 
 ### The spec
 
@@ -212,6 +221,8 @@ shotloom/text.py      caption splitting, timing and drawing
 shotloom/audio.py     clip checks, joining, loudness
 shotloom/jobs.py      the queue and restart recovery
 shotloom/storage.py   every path in one place
+shotloom/guide.md     the agent guide served at /guide.md
+shotloom/llms.txt     the agent index served at /llms.txt
 ```
 
 ## Known limits

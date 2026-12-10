@@ -14,7 +14,9 @@ class CastMember(BaseModel):
 
     asset: str
     pose: str = "default"
-    action: str = "still"
+    # Kept as plain strings so a wrong name is answered with our own error, which lists what is allowed;
+    # the enum is only published in the OpenAPI schema.
+    action: str = Field(default="still", json_schema_extra={"enum": list(stage.ACTIONS)})
     then_pose: str | None = None
 
 
@@ -24,7 +26,7 @@ class ShotSpec(BaseModel):
     text: str = Field(min_length=1, max_length=400)
     audio_id: str
     background: str
-    layout: str
+    layout: str = Field(json_schema_extra={"enum": list(stage.LAYOUTS)})
     cast: list[CastMember] = Field(default_factory=list)
     title: str = Field(default="", max_length=60)
 

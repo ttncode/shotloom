@@ -1,0 +1,18 @@
+# Shotloom
+
+> Shotloom is an HTTP service that renders a captioned vertical cartoon short from a shot list and one recorded narration clip per shot. The caller names approved art, layouts and actions; the service places everything and returns an mp4.
+
+Read the guide once before the first call. Read the catalog before every script, because the art in it changes.
+
+## Docs
+
+- [Agent guide](/guide.md): call order, the video spec, layouts, actions, limits, how to repair a refused spec, how to review a sheet
+- [OpenAPI schema](/openapi.json): every path and field, machine-readable
+
+## Live data
+
+- [Catalog](/catalog): the characters, poses and backgrounds that exist right now, per style
+
+## Optional
+
+- [Swagger UI](/docs): the same schema as a web page for people
