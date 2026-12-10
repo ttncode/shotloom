@@ -1,4 +1,4 @@
-"""The HTTP face of the service: read a channel's catalog, send narration clips, submit a video, fetch the result."""
+"""The HTTP face of the service: read the catalog, send narration clips, submit a video, fetch the result."""
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
@@ -6,9 +6,9 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
-from shotloom import audio, jobs, stage, storage
-from shotloom.catalog import Catalog, UnknownChannel, load_catalog
-from shotloom.spec import MOST_SHOTS, VideoSpec, describe_error, find_spec_errors
+from shotloom import audio, jobs, storage
+from shotloom.catalog import Catalog, load_catalog
+from shotloom.spec import VideoSpec, describe_error, find_spec_errors
 
 LARGEST_AUDIO_BYTES = 20 * 1024 * 1024
 LONGEST_WAIT_SECONDS = 120
@@ -28,19 +28,13 @@ def check_health() -> dict:
     return {"status": "ok"}
 
 
-@app.get("/channels/{channel}/catalog")
-def read_catalog(channel: str) -> dict:
-    """Everything a caller may name in a spec for this channel."""
-    catalog = find_catalog(channel)
+@app.get("/catalog")
+def read_catalog() -> dict:
+    """The art a spec may name right now. Layouts, actions and limits never change at runtime; they are in the README."""
+    catalog = load_catalog()
     return {
-        "channel": channel,
         "catalog_version": catalog.version,
-        "spec_version": 1,
         "styles": {style: describe_style(catalog, style) for style in catalog.styles()},
-        "layouts": {name: {"cast": len(layout.slots), "description": layout.description} for name, layout in stage.LAYOUTS.items()},
-        "actions": {name: description for name, (description, _) in stage.ACTIONS.items()},
-        "limits": {"most_shots": MOST_SHOTS, "most_title_lines": stage.MOST_TITLE_LINES,
-                   "best_shot_seconds": [audio.SHORT_CLIP_SECONDS, audio.LONG_CLIP_SECONDS]},
     }
 
 
@@ -76,7 +70,7 @@ async def read_body_up_to(request: Request, most_bytes: int) -> bytes:
 
 @app.post("/videos", status_code=202)
 def submit_video(spec: VideoSpec):
-    catalog = find_catalog(spec.channel)
+    catalog = load_catalog()
     errors = find_spec_errors(spec, catalog)
     if errors:
         return JSONResponse({"errors": jsonable_encoder(errors)}, status_code=422)
@@ -120,13 +114,6 @@ def send_job_file(video_id: str, name: str, media_type: str) -> FileResponse:
     if not path.is_file():
         raise HTTPException(404, f"no {name} for this video")
     return FileResponse(path, media_type=media_type)
-
-
-def find_catalog(channel: str) -> Catalog:
-    try:
-        return load_catalog(channel)
-    except UnknownChannel as error:
-        raise HTTPException(404, f"unknown channel {channel!r}") from error
 
 
 def find_job(video_id: str, wait_seconds: float = 0) -> dict:

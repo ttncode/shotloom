@@ -1,4 +1,4 @@
-"""The video spec a caller submits, and the check of that spec against the channel's catalog."""
+"""The video spec a caller submits, and the check of that spec against the catalog."""
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -33,7 +33,6 @@ class VideoSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     spec_version: Literal[1]
-    channel: str
     style: str
     quality: Literal["sheet", "final"]
     shots: list[ShotSpec] = Field(min_length=1, max_length=MOST_SHOTS)

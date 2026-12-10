@@ -1,8 +1,8 @@
 # Shotloom
 
-Shotloom is a small HTTP service that turns a shot list and recorded narration into a captioned, vertical cartoon short. A script-writing agent names characters, poses and backgrounds from a channel's catalog; Shotloom places them, moves the camera, times the captions to the voice and returns an mp4. It runs on one CPU, with no GPU and no paid API.
+Shotloom is a small HTTP service that turns a shot list and recorded narration into a captioned, vertical cartoon short. A script-writing agent names characters, poses and backgrounds from a catalog of approved art; Shotloom places them, moves the camera, times the captions to the voice and returns an mp4. It runs on one CPU, with no GPU and no paid API.
 
-It is for people who run several short-video channels and want an agent to produce the films, while the look of each channel stays fixed.
+It is for people who run several short-video channels and want an agent to produce the films, while the look stays fixed.
 
 **Status:** version 0.1.0, early. The API below works and is covered by tests, but nothing is released or packaged yet, and the spec may still change.
 
@@ -13,7 +13,7 @@ sequenceDiagram
     participant A as Calling agent
     participant V as Voice service
     participant S as Shotloom
-    A->>S: GET /channels/{channel}/catalog
+    A->>S: GET /catalog
     Note over A: writes the script, one sentence per shot
     A->>V: record each sentence
     A->>S: POST /audio (one wav per shot)
@@ -26,10 +26,10 @@ sequenceDiagram
 Three rules keep the films consistent:
 
 - **The caller sends names, never pixels.** A shot picks a `layout` and fills its slots; Shotloom owns every coordinate.
-- **Only catalog art is allowed.** A name that is not in the channel's catalog is refused with the list of names that are.
+- **Only catalog art is allowed.** A name that is not in the catalog is refused with the list of names that are.
 - **One shot is one audio clip.** The shot lasts as long as its clip, so voice, picture and captions cannot drift apart.
 
-Shotloom contains no language model and does not record voices. Writing the script, recording the narration, fact-checking and uploading belong to the caller.
+Shotloom contains no language model and does not record voices. Writing the script, recording the narration, fact-checking and uploading belong to the caller, and so does knowing which channel a film is for: Shotloom has no notion of channels.
 
 ## Requirements
 
@@ -42,11 +42,11 @@ Shotloom contains no language model and does not record voices. Writing the scri
 
 ```bash
 uv sync
-uv run pytest                 # draws a tiny test channel and renders a film through the API
+uv run pytest                 # draws a tiny test catalog and renders a film through the API
 uv run python -m shotloom     # serves on http://127.0.0.1:8300
 ```
 
-The service starts with an empty catalog, so add a channel before submitting a video (see [Catalog](#catalog)). Then, with a film description whose shots carry `audio_file` paths:
+The service starts with an empty catalog, so add art before submitting a video (see [Catalog](#catalog)). Then, with a film description whose shots carry `audio_file` paths:
 
 ```bash
 uv run python examples/submit_video.py film.json out/ sheet    # review sheets, a few seconds
@@ -59,7 +59,7 @@ uv run python examples/submit_video.py film.json out/ final    # the mp4
 
 | Request | Answer |
 |---|---|
-| `GET /channels/{channel}/catalog` | Styles, assets with poses, backgrounds, layouts, actions, limits, `catalog_version` |
+| `GET /catalog` | The art that exists right now: styles, assets with poses, backgrounds, `catalog_version` |
 | `POST /audio` (body: one 16-bit PCM wav) | `audio_id`, `seconds`, `warnings` |
 | `POST /videos` (body: a spec) | `202 {"video_id"}` or `422 {"errors": [...]}` |
 | `GET /videos/{id}?wait=60` | `status`, `progress`, `seconds`, `video_url`, `sheet_urls`, `checks`, `error` |
@@ -73,7 +73,6 @@ Interactive documentation is served at `/docs` while the service runs.
 ```json
 {
   "spec_version": 1,
-  "channel": "my_channel",
   "style": "e_v1",
   "quality": "sheet",
   "shots": [
@@ -96,6 +95,7 @@ Interactive documentation is served at `/docs` while the service runs.
 - `cast` fills the layout's slots in order, back to front. `pose` defaults to `default`, `action` to `still`.
 - `then_pose` on a cast member swaps the pose halfway through the shot.
 - `title` is optional large text near the top, at most three lines.
+- A video has at most 60 shots.
 
 ### Layouts and actions
 
@@ -107,7 +107,18 @@ Interactive documentation is served at `/docs` while the service runs.
 | `duo` | 2 | Two side by side; the first stands left |
 | `closeup` | 1 | One small prop filling the frame |
 
-Actions: `still`, `sway`, `bob`, `hop`, `shiver`, `ring`, `flicker`, `rise`. The catalog endpoint describes each one.
+| Action | Movement |
+|---|---|
+| `still` | Stands still |
+| `sway` | Leans gently side to side: thinking, content |
+| `bob` | Slow breathing movement: sleeping, sitting |
+| `hop` | Small happy bounces |
+| `shiver` | Fast trembling: cold, afraid |
+| `ring` | Fast rattling tilt: an alarm clock, a phone |
+| `flicker` | Quick small tilt: a fire, a candle |
+| `rise` | Shoots up from below the frame, then bounces: startled, waking |
+
+Layouts and actions are fixed in the code, so they are documented here and not returned by `GET /catalog`. Only the art changes while the service runs.
 
 ### Errors
 
@@ -128,10 +139,10 @@ Shotloom also refuses what would look broken on screen: a cutout that leaves the
 
 ## Catalog
 
-A channel is a folder under the data folder. Nothing is drawn by the service: each picture is made and approved by a person, then placed here.
+The catalog is one folder under the data folder. Nothing is drawn by the service: each picture is made and approved by a person, then placed here. The folder is read on every request, so new art is usable without a restart.
 
 ```text
-data/catalog/<channel>/
+data/catalog/
   catalog.json
   <style>/poses/<asset>/<pose>.png           transparent cutout, trimmed to its content
   <style>/backgrounds/<name>.png             9:16 picture
@@ -159,13 +170,13 @@ data/catalog/<channel>/
 - `ground`: how far down the background the ground line lies (0 = top, 1 = bottom). Feet are placed on it.
 - `light`: the colour of the scene's light; cutouts are tinted by it.
 
-The two styles are `e_v1` (hand-drawn look, oval shadows) and `e_v2` (glossy 3D look, silhouette shadows). A channel offers a style when it has a folder for it, and an asset or background is listed for a style only when its files exist there.
+The two styles are `e_v1` (hand-drawn look, oval shadows) and `e_v2` (glossy 3D look, silhouette shadows). A style is offered when it has a folder, and an asset or background is listed for a style only when its files exist there.
 
 Depth maps need the optional extra, which the service itself never loads:
 
 ```bash
 uv sync --extra catalog
-uv run python tools/estimate_nearness.py data/catalog/<channel>/<style>/backgrounds/*.png
+uv run python tools/estimate_nearness.py data/catalog/<style>/backgrounds/*.png
 ```
 
 ## What the film looks like
@@ -194,7 +205,7 @@ uv run python tools/estimate_nearness.py data/catalog/<channel>/<style>/backgrou
 ```text
 shotloom/api.py       HTTP routes
 shotloom/spec.py      the spec and its check against the catalog
-shotloom/catalog.py   reading a channel's catalog
+shotloom/catalog.py   reading the catalog
 shotloom/stage.py     layouts, actions, and what cannot fit on screen
 shotloom/render.py    frames, review sheets, the mp4
 shotloom/text.py      caption splitting, timing and drawing

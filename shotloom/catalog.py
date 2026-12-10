@@ -1,10 +1,10 @@
-"""A channel's catalog: the characters, props and backgrounds a video of that channel may use.
+"""The catalog: the approved characters, props and backgrounds a video may use.
 
 On disk, under the data folder:
-    catalog/<channel>/catalog.json
-    catalog/<channel>/<style>/poses/<asset>/<pose>.png            transparent cutout
-    catalog/<channel>/<style>/backgrounds/<name>.png              9:16 picture
-    catalog/<channel>/<style>/backgrounds/<name>.nearness.png     depth map from tools/estimate_nearness.py
+    catalog/catalog.json
+    catalog/<style>/poses/<asset>/<pose>.png            transparent cutout
+    catalog/<style>/backgrounds/<name>.png              9:16 picture
+    catalog/<style>/backgrounds/<name>.nearness.png     depth map from tools/estimate_nearness.py
 
 catalog.json names what exists and how to stage it; a name is usable in a style only when its files are there.
 """
@@ -19,14 +19,11 @@ from shotloom import storage
 STYLES = {"e_v1": "oval", "e_v2": "silhouette"}
 WHITE_LIGHT = (255, 255, 255)
 
-
-class UnknownChannel(Exception):
-    pass
+EMPTY_MANIFEST = '{"assets": {}, "backgrounds": {}}'
 
 
 @dataclass(frozen=True)
 class Catalog:
-    channel: str
     folder: Path
     manifest: dict
     version: str
@@ -75,14 +72,13 @@ class Catalog:
         return tuple(self.manifest["backgrounds"][background].get("light", WHITE_LIGHT))
 
 
-def load_catalog(channel: str) -> Catalog:
-    try:
-        folder = storage.channel_folder(channel)
-        manifest_text = (folder / "catalog.json").read_text()
-    except (ValueError, FileNotFoundError) as error:
-        raise UnknownChannel(channel) from error
+def load_catalog() -> Catalog:
+    """Read from disk on every call, so art added while the service runs is usable at once."""
+    folder = storage.catalog_folder()
+    manifest_path = folder / "catalog.json"
+    manifest_text = manifest_path.read_text() if manifest_path.is_file() else EMPTY_MANIFEST
 
-    return Catalog(channel, folder, json.loads(manifest_text), fingerprint_catalog(folder, manifest_text))
+    return Catalog(folder, json.loads(manifest_text), fingerprint_catalog(folder, manifest_text))
 
 
 def fingerprint_catalog(folder: Path, manifest_text: str) -> str:

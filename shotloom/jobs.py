@@ -152,7 +152,7 @@ def render_job(video_id: str) -> None:
     job = update_job(video_id, status="rendering", attempts=read_job(video_id)["attempts"] + 1, error=None)
     try:
         spec = VideoSpec.model_validate(job["spec"])
-        catalog = load_catalog(spec.channel)
+        catalog = load_catalog()
         if catalog.version != job["catalog_version"]:
             raise RuntimeError("the catalog changed after this video was submitted; submit it again")
         with machine_lock():

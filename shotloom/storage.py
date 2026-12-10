@@ -8,8 +8,8 @@ from pathlib import Path
 SAFE_NAME = re.compile(r"[a-z0-9_]{1,64}")
 
 
-def channel_folder(channel: str) -> Path:
-    return data_folder() / "catalog" / require_safe_name(channel)
+def catalog_folder() -> Path:
+    return data_folder() / "catalog"
 
 
 def audio_folder() -> Path:

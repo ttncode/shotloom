@@ -13,7 +13,7 @@ from tests.conftest import make_wav
 def make_spec(audio_id: str, **shot_changes) -> dict:
     shot = {"text": "Sáu giờ sáng. Chuông báo thức reo.", "audio_id": audio_id, "background": "room",
             "layout": "solo", "cast": [{"asset": "hero"}], **shot_changes}
-    return {"spec_version": 1, "channel": "demo", "style": "e_v1", "quality": "sheet", "shots": [shot]}
+    return {"spec_version": 1, "style": "e_v1", "quality": "sheet", "shots": [shot]}
 
 
 def test_captions_never_cross_a_sentence_end_or_leave_a_lone_word():
@@ -23,34 +23,34 @@ def test_captions_never_cross_a_sentence_end_or_leave_a_lone_word():
     assert text.split_captions("một hai ba bốn") == ["một hai", "ba bốn"]
 
 
-def test_unknown_names_come_back_with_what_is_allowed(channel):
+def test_unknown_names_come_back_with_what_is_allowed(catalog):
     audio_id = audio.store_audio(make_wav()).audio_id
     spec = VideoSpec.model_validate(make_spec(audio_id, background="moon", cast=[{"asset": "hero", "pose": "flying"}]))
 
-    errors = {error["field"]: error for error in find_spec_errors(spec, load_catalog(channel))}
+    errors = {error["field"]: error for error in find_spec_errors(spec, load_catalog())}
 
     assert errors["background"]["allowed"] == ["room"]
     assert errors["cast.0.pose"]["allowed"] == ["default", "lying"]
     assert errors["cast.0.pose"]["shot"] == 0
 
 
-def test_a_cutout_that_leaves_the_frame_is_refused(channel):
+def test_a_cutout_that_leaves_the_frame_is_refused(catalog):
     audio_id = audio.store_audio(make_wav()).audio_id
     two_lying = [{"asset": "hero", "pose": "lying"}, {"asset": "lamp"}]
     spec = VideoSpec.model_validate(make_spec(audio_id, layout="duo", cast=two_lying))
 
-    errors = find_spec_errors(spec, load_catalog(channel))
+    errors = find_spec_errors(spec, load_catalog())
 
     assert [error["field"] for error in errors] == ["cast.0"]
     assert "too wide" in errors[0]["message"]
 
 
-def test_audio_warnings_flag_a_shot_that_flashes_by(channel):
+def test_audio_warnings_flag_a_shot_that_flashes_by(catalog):
     assert "shorter than" in audio.store_audio(make_wav(seconds=0.5)).warnings[0]
     assert audio.store_audio(make_wav(seconds=2.0)).warnings == []
 
 
-def test_restart_requeues_an_interrupted_job_once_then_fails_it(channel):
+def test_restart_requeues_an_interrupted_job_once_then_fails_it(catalog):
     for video_id, attempts in (("first", 1), ("second", 2)):
         jobs.write_job({"video_id": video_id, "status": "rendering", "attempts": attempts, "created": 1.0})
 
@@ -62,10 +62,10 @@ def test_restart_requeues_an_interrupted_job_once_then_fails_it(channel):
                                        "error": "interrupted twice"}
 
 
-def test_sheet_then_final_through_the_api(channel):
+def test_sheet_then_final_through_the_api(catalog):
     with TestClient(app) as client:
         audio_id = client.post("/audio", content=make_wav()).json()["audio_id"]
-        assert "hero" in client.get("/channels/demo/catalog").json()["styles"]["e_v1"]["assets"]
+        assert "hero" in client.get("/catalog").json()["styles"]["e_v1"]["assets"]
 
         refused = client.post("/videos", json=make_spec(audio_id, layout="sideways"))
         assert refused.status_code == 422

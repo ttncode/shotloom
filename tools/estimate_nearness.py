@@ -1,6 +1,6 @@
 """Writes the depth map a background needs before the service will list it: <name>.nearness.png beside <name>.png.
 
-Usage: python tools/estimate_nearness.py data/catalog/<channel>/<style>/backgrounds/*.png
+Usage: python tools/estimate_nearness.py data/catalog/<style>/backgrounds/*.png
 Needs the `catalog` extra (torch, transformers); the first run downloads the depth model (about 100 MB).
 """
 import sys

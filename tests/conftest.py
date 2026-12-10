@@ -1,4 +1,4 @@
-"""A tiny drawn-by-code channel, so the tests need no real art."""
+"""A tiny drawn-by-code catalog, so the tests need no real art."""
 import io
 import json
 import math
@@ -21,9 +21,9 @@ POSE_SIZES = {("hero", "default"): (300, 600), ("hero", "lying"): (900, 300), ("
 
 
 @pytest.fixture
-def channel(tmp_path, monkeypatch) -> str:
+def catalog(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("SHOTLOOM_DATA", str(tmp_path))
-    folder = tmp_path / "catalog" / "demo"
+    folder = tmp_path / "catalog"
     (folder / "e_v1" / "backgrounds").mkdir(parents=True)
     (folder / "catalog.json").write_text(json.dumps(MANIFEST))
 
@@ -34,7 +34,6 @@ def channel(tmp_path, monkeypatch) -> str:
     Image.new("RGB", (576, 1024), (120, 120, 130)).save(folder / "e_v1" / "backgrounds" / "room.png")
     nearness = np.linspace(0, 65535, 1024, dtype=np.uint16)[:, None].repeat(576, axis=1)
     Image.fromarray(nearness).save(folder / "e_v1" / "backgrounds" / "room.nearness.png")
-    return "demo"
 
 
 def make_wav(seconds: float = 1.0, pitch: float = 220.0) -> bytes:
