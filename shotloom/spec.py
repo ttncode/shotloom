@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from shotloom import audio, stage, storage
-from shotloom.catalog import Catalog
+from shotloom.catalog import TALL, WIDE, Catalog
 
 MOST_SHOTS = 60
 
@@ -37,6 +37,7 @@ class VideoSpec(BaseModel):
     spec_version: Literal[1]
     style: str
     quality: Literal["sheet", "final"]
+    frame: str = Field(default="vertical", json_schema_extra={"enum": list(stage.FRAMES)})
     captions: bool = True
     shots: list[ShotSpec] = Field(min_length=1, max_length=MOST_SHOTS)
 
@@ -45,13 +46,15 @@ def find_spec_errors(spec: VideoSpec, catalog: Catalog) -> list[dict]:
     """Every reason the spec cannot be rendered, each with the values that would have been accepted."""
     if spec.style not in catalog.styles():
         return [describe_error(None, "style", spec.style, catalog.styles())]
+    if spec.frame not in stage.FRAMES:
+        return [describe_error(None, "frame", spec.frame, list(stage.FRAMES), "unknown frame")]
 
-    errors = []
+    frame, errors = stage.FRAMES[spec.frame], []
     for number, shot in enumerate(shots_as_drawn(spec)):
         if spec.captions and not shot.text.strip():
             errors.append(describe_error(number, "text", shot.text, None, "captions need the spoken words; or set captions to false"))
-        name_errors = find_name_errors(shot, number, spec.style, catalog)
-        errors += name_errors or find_staging_errors(shot, number, spec.style, catalog)
+        name_errors = find_name_errors(shot, number, spec.style, frame, catalog)
+        errors += name_errors or find_staging_errors(shot, number, spec.style, frame, catalog)
     return errors + find_mixed_audio_errors(spec)
 
 
@@ -62,12 +65,11 @@ def shots_as_drawn(spec: VideoSpec) -> list[ShotSpec]:
     return [shot.model_copy(update={"text": ""}) for shot in spec.shots]
 
 
-def find_name_errors(shot: ShotSpec, number: int, style: str, catalog: Catalog) -> list[dict]:
+def find_name_errors(shot: ShotSpec, number: int, style: str, frame: stage.FrameShape, catalog: Catalog) -> list[dict]:
     errors = []
     if not audio_exists(shot.audio_id):
         errors.append(describe_error(number, "audio_id", shot.audio_id, None, "unknown audio; send the wav to POST /audio first"))
-    if shot.background not in catalog.backgrounds(style):
-        errors.append(describe_error(number, "background", shot.background, catalog.backgrounds(style)))
+    errors += find_background_errors(shot, number, style, frame, catalog)
     if shot.layout not in stage.LAYOUTS:
         return errors + [describe_error(number, "layout", shot.layout, list(stage.LAYOUTS))]
 
@@ -77,6 +79,17 @@ def find_name_errors(shot: ShotSpec, number: int, style: str, catalog: Catalog) 
     for position, member in enumerate(shot.cast):
         errors += find_cast_member_errors(member, f"cast.{position}", number, catalog.assets(style))
     return errors
+
+
+def find_background_errors(shot: ShotSpec, number: int, style: str, frame: stage.FrameShape, catalog: Catalog) -> list[dict]:
+    allowed = catalog.backgrounds(style, frame.backdrop)
+    if shot.background in allowed:
+        return []
+
+    other_backdrop = TALL if frame.backdrop == WIDE else WIDE
+    if shot.background in catalog.backgrounds(style, other_backdrop):
+        return [describe_error(number, "background", shot.background, allowed, f"this background has no {frame.backdrop} picture, which this frame needs")]
+    return [describe_error(number, "background", shot.background, allowed)]
 
 
 def find_cast_member_errors(member: CastMember, field: str, number: int, assets: dict[str, list[str]]) -> list[dict]:
@@ -94,8 +107,8 @@ def find_cast_member_errors(member: CastMember, field: str, number: int, assets:
     return errors
 
 
-def find_staging_errors(shot: ShotSpec, number: int, style: str, catalog: Catalog) -> list[dict]:
-    staged = stage.stage_shot(shot, number, style, catalog)
+def find_staging_errors(shot: ShotSpec, number: int, style: str, frame: stage.FrameShape, catalog: Catalog) -> list[dict]:
+    staged = stage.stage_shot(shot, number, style, frame, catalog)
     return [describe_error(number, field, read_field(shot, field), None, problem)
             for field, problem in stage.find_staging_problems(staged)]
 

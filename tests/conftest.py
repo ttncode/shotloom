@@ -15,7 +15,8 @@ MANIFEST = {
                  "poses": {"default": {"height": 800}, "lying": {"height": 300}}},
         "lamp": {"kind": "prop", "casts_shadow": False, "poses": {"default": {"height": 300}}},
     },
-    "backgrounds": {"room": {"ground": 0.73, "light": [255, 232, 214], "description": "A grey room."}},
+    "backgrounds": {"room": {"ground": 0.73, "light": [255, 232, 214], "description": "A grey room."},
+                    "hall": {"wide": {"ground": 0.8, "description": "A grey hall, drawn wide only."}}},
 }
 API_KEY = "test-key"
 POSE_SIZES = {("hero", "default"): (300, 600), ("hero", "lying"): (900, 300), ("lamp", "default"): (200, 200)}
@@ -37,9 +38,10 @@ def catalog(tmp_path, monkeypatch) -> None:
         (folder / "e_v1" / "poses" / asset).mkdir(parents=True, exist_ok=True)
         Image.new("RGBA", size, (200, 40, 40, 255)).save(folder / "e_v1" / "poses" / asset / f"{pose}.png")
 
-    Image.new("RGB", (576, 1024), (120, 120, 130)).save(folder / "e_v1" / "backgrounds" / "room.png")
-    nearness = np.linspace(0, 65535, 1024, dtype=np.uint16)[:, None].repeat(576, axis=1)
-    Image.fromarray(nearness).save(folder / "e_v1" / "backgrounds" / "room.nearness.png")
+    for backdrop, (width, height) in {"room": (576, 1024), "hall.wide": (1024, 576)}.items():
+        Image.new("RGB", (width, height), (120, 120, 130)).save(folder / "e_v1" / "backgrounds" / f"{backdrop}.png")
+        nearness = np.linspace(0, 65535, height, dtype=np.uint16)[:, None].repeat(width, axis=1)
+        Image.fromarray(nearness).save(folder / "e_v1" / "backgrounds" / f"{backdrop}.nearness.png")
 
 
 def make_wav(seconds: float = 1.0, pitch: float = 220.0) -> bytes:

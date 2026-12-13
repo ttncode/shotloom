@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 FONT_PATH = os.environ.get("SHOTLOOM_FONT", "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf")
 WORDS_PER_CAPTION = 3
 CAPTION_SIZE, CAPTION_STROKE = 78, 9
-TITLE_SIZE, TITLE_STROKE, TITLE_LINE_SPACING = 150, 12, 10
+TITLE_STROKE, TITLE_LINE_SPACING = 12, 10
 CAPTION_COLOUR, TITLE_COLOUR, OUTLINE_COLOUR = (255, 255, 255, 255), (255, 226, 120, 255), (15, 12, 20, 255)
 CLAUSE_END = re.compile(r"(?<=[.!?,;:…])\s+")
 PUNCTUATION_AROUND_CAPTION = ",.:;!?…"
@@ -53,8 +53,8 @@ def draw_caption(picture: Image.Image, caption: str, centre: tuple[float, float]
                                  fill=CAPTION_COLOUR, stroke_width=CAPTION_STROKE, stroke_fill=OUTLINE_COLOUR)
 
 
-def draw_title(picture: Image.Image, title: str, centre: tuple[float, float]) -> None:
-    ImageDraw.Draw(picture).multiline_text(centre, title, font=load_font(TITLE_SIZE), anchor="mm", align="center",
+def draw_title(picture: Image.Image, title: str, size: int, centre: tuple[float, float]) -> None:
+    ImageDraw.Draw(picture).multiline_text(centre, title, font=load_font(size), anchor="mm", align="center",
                                            spacing=TITLE_LINE_SPACING, fill=TITLE_COLOUR,
                                            stroke_width=TITLE_STROKE, stroke_fill=OUTLINE_COLOUR)
 
@@ -66,9 +66,9 @@ def measure_caption(caption: str) -> float:
     return right - left
 
 
-def measure_title(title: str) -> tuple[float, float]:
+def measure_title(title: str, size: int) -> tuple[float, float]:
     """Width and height in pixels of a title as drawn."""
-    left, top, right, bottom = measuring_pen().multiline_textbbox((0, 0), title, font=load_font(TITLE_SIZE),
+    left, top, right, bottom = measuring_pen().multiline_textbbox((0, 0), title, font=load_font(size),
                                                                   spacing=TITLE_LINE_SPACING, stroke_width=TITLE_STROKE)
     return right - left, bottom - top
 
