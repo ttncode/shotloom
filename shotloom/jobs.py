@@ -1,9 +1,10 @@
-"""The render queue: one job at a time, each job a folder with job.json, safe against a restart mid-render.
+"""The work queue: one video or drawing at a time, each job a folder with job.json, safe against a restart midway.
 
 `enqueue`/`take_next` are the only doors to the queue, so its backing can change without touching the callers.
 """
 import fcntl
 import hashlib
+import itertools
 import json
 import logging
 import os
@@ -14,7 +15,9 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from shotloom import storage
+from pydantic import TypeAdapter
+
+from shotloom import art, storage
 from shotloom.catalog import Catalog, load_catalog
 from shotloom.render import render_video
 from shotloom.spec import VideoSpec
@@ -26,7 +29,12 @@ FINISHED = ("ready", "failed")
 MOST_ATTEMPTS = 2
 KEEP_FILES_SECONDS = float(os.environ.get("SHOTLOOM_KEEP_DAYS", "7")) * 86_400
 
-_waiting_jobs: queue.Queue[str] = queue.Queue()
+# A video takes minutes and a list of drawings many hours, so a waiting video always goes before waiting drawings.
+VIDEO, ART = "video", "art"
+PRIORITY = {VIDEO: 0, ART: 1}
+
+_waiting_jobs: queue.PriorityQueue[tuple[int, int, str]] = queue.PriorityQueue()
+_arrival = itertools.count()
 _job_changed = threading.Condition()
 _progress: dict[str, float] = {}
 
@@ -35,16 +43,24 @@ _progress: dict[str, float] = {}
 
 def submit_video(spec: VideoSpec, catalog: Catalog) -> str:
     """Queues a render and returns its id. The same spec on the same catalog is the same job; a failed one runs again."""
-    video_id = identify_video(spec, catalog.version)
-    with _job_changed:
-        job = read_job(video_id)
-        if job and job["status"] != "failed":
-            return video_id
-        write_job({"video_id": video_id, "status": "queued", "attempts": 0, "created": time.time(),
-                   "catalog_version": catalog.version, "spec": spec.model_dump()})
+    return submit_job(identify_video(spec, catalog.version), VIDEO, catalog_version=catalog.version, spec=spec.model_dump())
 
-    enqueue(video_id)
-    return video_id
+
+def submit_art(request: art.ArtRequest) -> str:
+    """Queues a drawing and returns its id. The same request is the same drawing; another seed gives another one."""
+    canonical = json.dumps(request.model_dump(mode="json"), sort_keys=True, ensure_ascii=False)
+    return submit_job(hashlib.sha256(canonical.encode()).hexdigest()[:16], ART, request=request.model_dump(mode="json"), accepted=False)
+
+
+def submit_job(job_id: str, kind: str, **details) -> str:
+    with _job_changed:
+        job = read_job(job_id)
+        if job and job["status"] != "failed":
+            return job_id
+        write_job({"video_id": job_id, "kind": kind, "status": "queued", "attempts": 0, "created": time.time(), **details})
+
+    enqueue(job_id, kind)
+    return job_id
 
 
 def identify_video(spec: VideoSpec, catalog_version: str) -> str:
@@ -80,6 +96,36 @@ def describe_job(job: dict) -> dict:
     }
 
 
+def describe_art(job: dict) -> dict:
+    """What a caller is told about a drawing."""
+    art_id, ready = job["video_id"], job["status"] == "ready"
+    return {
+        "art_id": art_id,
+        "status": job["status"],
+        "accepted": job["accepted"],
+        "picture_url": f"/art/{art_id}/picture" if ready else None,
+        "warnings": job.get("warnings", []),
+        "error": job.get("error"),
+    }
+
+
+def accept_art(job: dict) -> dict:
+    """Adds the drawing to the catalog. Accepting twice changes nothing."""
+    if not job["accepted"]:
+        art.add_to_catalog(read_art_request(job), storage.job_folder(job["video_id"]))
+        job = update_job(job["video_id"], accepted=True)
+    return job
+
+
+def read_art_request(job: dict) -> art.ArtRequest:
+    return TypeAdapter(art.ArtRequest).validate_python(job["request"])
+
+
+def kind_of(job: dict) -> str:
+    """Jobs written before drawings existed carry no kind; they are videos."""
+    return job.get("kind", VIDEO)
+
+
 def read_job(video_id: str) -> dict | None:
     try:
         return json.loads(job_file(video_id).read_text())
@@ -110,12 +156,12 @@ def job_file(video_id: str) -> Path:
 
 # ------------------------------------------------------------------ queue
 
-def enqueue(video_id: str) -> None:
-    _waiting_jobs.put(video_id)
+def enqueue(job_id: str, kind: str) -> None:
+    _waiting_jobs.put((PRIORITY[kind], next(_arrival), job_id))
 
 
 def take_next() -> str:
-    return _waiting_jobs.get()
+    return _waiting_jobs.get()[2]
 
 
 # ------------------------------------------------------------------ worker
@@ -132,7 +178,7 @@ def requeue_unfinished_jobs() -> None:
             update_job(job["video_id"], status="failed", error="interrupted twice")
         elif job["status"] in ("queued", "rendering"):
             update_job(job["video_id"], status="queued")
-            enqueue(job["video_id"])
+            enqueue(job["video_id"], kind_of(job))
 
 
 def read_all_jobs() -> list[dict]:
@@ -144,21 +190,17 @@ def read_all_jobs() -> list[dict]:
 
 def work_forever() -> None:
     while True:
-        render_job(take_next())
+        run_job(take_next())
         remove_expired_files()
 
 
-def render_job(video_id: str) -> None:
+def run_job(video_id: str) -> None:
     job = update_job(video_id, status="rendering", attempts=read_job(video_id)["attempts"] + 1, error=None)
     try:
-        spec = VideoSpec.model_validate(job["spec"])
-        catalog = load_catalog()
-        if catalog.version != job["catalog_version"]:
-            raise RuntimeError("the catalog changed after this video was submitted; submit it again")
         with machine_lock():
-            result = render_video(spec, catalog, storage.job_folder(video_id), lambda progress: _progress.__setitem__(video_id, progress))
-    except Exception as error:  # the worker is the only one; whatever a render raises, it must live to take the next job
-        logger.exception("render of %s failed", video_id)
+            result = draw_requested_art(job) if kind_of(job) == ART else render_requested_video(job)
+    except Exception as error:  # the worker is the only one; whatever a job raises, it must live to take the next one
+        logger.exception("job %s failed", video_id)
         update_job(video_id, status="failed", error=str(error) or type(error).__name__)
         return
     finally:
@@ -167,9 +209,21 @@ def render_job(video_id: str) -> None:
     update_job(video_id, status="ready", **result)
 
 
+def render_requested_video(job: dict) -> dict:
+    video_id, catalog = job["video_id"], load_catalog()
+    if catalog.version != job["catalog_version"]:
+        raise RuntimeError("the catalog changed after this video was submitted; submit it again")
+    return render_video(VideoSpec.model_validate(job["spec"]), catalog, storage.job_folder(video_id),
+                        lambda progress: _progress.__setitem__(video_id, progress))
+
+
+def draw_requested_art(job: dict) -> dict:
+    return art.draw_art(read_art_request(job), load_catalog(), storage.job_folder(job["video_id"]))
+
+
 @contextmanager
 def machine_lock():
-    """Held while rendering. Drawing new catalog art (`flock data/machine.lock ...`) takes the same lock: the CPU fits one."""
+    """Held while rendering or drawing. Other heavy work on this machine can take turns through the same file: the CPU fits one."""
     storage.machine_lock_path().parent.mkdir(parents=True, exist_ok=True)
     with open(storage.machine_lock_path(), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

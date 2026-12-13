@@ -32,6 +32,11 @@ def machine_lock_path() -> Path:
     return data_folder() / "machine.lock"
 
 
+def drawing_folder() -> Path:
+    """The image model and its program; large, so it may live outside the data folder."""
+    return Path(os.environ.get("SHOTLOOM_DRAWING") or data_folder() / "drawing").resolve()
+
+
 def require_safe_name(name: str) -> str:
     if not SAFE_NAME.fullmatch(name):
         raise ValueError(f"unsafe name: {name!r}")

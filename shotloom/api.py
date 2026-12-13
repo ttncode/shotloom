@@ -12,9 +12,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
 
-from shotloom import audio, jobs, storage
+from shotloom import art, audio, jobs, storage
 from shotloom.catalog import TALL, WIDE, Catalog, load_catalog
-from shotloom.spec import VideoSpec, describe_error, find_spec_errors
+from shotloom.spec import VideoSpec, describe_error, find_art_errors, find_spec_errors
 
 LARGEST_AUDIO_BYTES = 20 * 1024 * 1024
 LONGEST_WAIT_SECONDS = 120
@@ -52,6 +52,19 @@ class VideoAnswer(BaseModel):
     video_url: str | None
     sheet_urls: list[str]
     checks: dict[str, float]
+    error: str | None
+
+
+class ArtAccepted(BaseModel):
+    art_id: str
+
+
+class ArtAnswer(BaseModel):
+    art_id: str
+    status: Literal["queued", "rendering", "ready", "failed"]
+    accepted: bool
+    picture_url: str | None
+    warnings: list[str]
     error: str | None
 
 
@@ -150,6 +163,42 @@ def submit_video(spec: VideoSpec):
     return {"video_id": jobs.submit_video(spec, catalog)}
 
 
+@app.post("/art", status_code=202, response_model=ArtAccepted, responses={422: {"model": SpecRefused}})
+def request_art(request: art.ArtRequest):
+    """Asks for one new picture. It takes many minutes, and is usable only after it was accepted."""
+    missing = art.list_missing_parts(request)
+    if missing:
+        raise HTTPException(503, f"drawing is not set up on this machine; missing: {', '.join(missing)}")
+    errors = find_art_errors(request, load_catalog())
+    if errors:
+        return JSONResponse({"errors": jsonable_encoder(errors)}, status_code=422)
+    return {"art_id": jobs.submit_art(request)}
+
+
+@app.get("/art/{art_id}", response_model=ArtAnswer)
+def read_art(art_id: str, wait: float = 0) -> dict:
+    """With ?wait=N the answer is held up to N seconds, until the drawing is ready or failed."""
+    return jobs.describe_art(find_job(art_id, limit_wait(wait), jobs.ART))
+
+
+@app.get("/art/{art_id}/picture", response_class=FileResponse, responses={200: {"content": {"image/png": {}}}})
+def download_art(art_id: str) -> FileResponse:
+    find_job(art_id, kind=jobs.ART)
+    return send_job_file(art_id, "picture.png", "image/png")
+
+
+@app.post("/art/{art_id}/accept", response_model=ArtAnswer)
+def accept_art(art_id: str) -> dict:
+    """Adds a drawing that was looked at to the catalog."""
+    job = find_job(art_id, kind=jobs.ART)
+    if job["status"] != "ready":
+        raise HTTPException(409, f"this drawing is {job['status']}, not ready")
+    try:
+        return jobs.describe_art(jobs.accept_art(job))
+    except art.NameTaken as error:
+        raise HTTPException(409, "another drawing with this name is already in the catalog") from error
+
+
 @app.exception_handler(RequestValidationError)
 async def answer_malformed_request(request: Request, error: RequestValidationError) -> JSONResponse:
     """A malformed spec gets the same error shape as one that names things the catalog lacks."""
@@ -167,7 +216,7 @@ def describe_malformed_field(problem: dict) -> dict:
 @app.get("/videos/{video_id}", response_model=VideoAnswer)
 def read_video(video_id: str, wait: float = 0) -> dict:
     """With ?wait=N the answer is held up to N seconds, until the video is ready or failed."""
-    return jobs.describe_job(find_job(video_id, min(max(wait, 0), LONGEST_WAIT_SECONDS)))
+    return jobs.describe_job(find_job(video_id, limit_wait(wait)))
 
 
 @app.get("/videos/{video_id}/file", response_class=FileResponse, responses={200: {"content": {"video/mp4": {}}}})
@@ -189,8 +238,12 @@ def send_job_file(video_id: str, name: str, media_type: str) -> FileResponse:
     return FileResponse(path, media_type=media_type)
 
 
-def find_job(video_id: str, wait_seconds: float = 0) -> dict:
-    job = jobs.wait_for_job(video_id, wait_seconds) if storage.SAFE_NAME.fullmatch(video_id) else None
-    if job is None:
-        raise HTTPException(404, "unknown video")
+def limit_wait(seconds: float) -> float:
+    return min(max(seconds, 0), LONGEST_WAIT_SECONDS)
+
+
+def find_job(job_id: str, wait_seconds: float = 0, kind: str = jobs.VIDEO) -> dict:
+    job = jobs.wait_for_job(job_id, wait_seconds) if storage.SAFE_NAME.fullmatch(job_id) else None
+    if job is None or jobs.kind_of(job) != kind:
+        raise HTTPException(404, f"unknown {kind}")
     return job

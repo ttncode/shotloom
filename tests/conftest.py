@@ -3,11 +3,14 @@ import io
 import json
 import math
 import struct
+import sys
 import wave
 
 import numpy as np
 import pytest
 from PIL import Image
+
+from shotloom import art
 
 MANIFEST = {
     "assets": {
@@ -55,3 +58,26 @@ def make_wav(seconds: float = 1.0, pitch: float = 220.0) -> bytes:
         clip.setframerate(rate)
         clip.writeframes(struct.pack(f"<{len(samples)}h", *samples))
     return file.getvalue()
+
+
+FAKE_MODEL = f"""#!{sys.executable}
+import sys
+from PIL import Image
+def value_of(option): return sys.argv[sys.argv.index(option) + 1]
+picture = Image.new("RGB", (int(value_of("-W")), int(value_of("-H"))), (0, 255, 0))
+for left in (100, 300):
+    picture.paste((200, 40, 40), (left, 200, left + 120, 900))
+picture.save(value_of("-o"))
+"""
+
+
+@pytest.fixture
+def drawing(tmp_path, monkeypatch) -> None:
+    """A stand-in for the image model: two people who stand apart, on green. And no depth model."""
+    folder = tmp_path / "drawing"
+    folder.mkdir()
+    for name in (art.PROGRAM, art.MODEL, art.TEXT_MODEL, art.DECODER):
+        (folder / name).write_text(FAKE_MODEL)
+        (folder / name).chmod(0o755)
+    monkeypatch.setattr(art, "find_spec", lambda package: package)
+    monkeypatch.setattr(art, "write_nearness", lambda picture: Image.new("I;16", (1024, 576)).save(picture.with_suffix(".nearness.png")))
