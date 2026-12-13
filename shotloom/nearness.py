@@ -1,7 +1,8 @@
 """Writes the depth map a background needs before the service will list it: <name>.nearness.png beside <name>.png.
 
-Usage: python tools/estimate_nearness.py data/catalog/<style>/backgrounds/*.png
+Usage: python -m shotloom.nearness data/catalog/<style>/backgrounds/*.png
 Needs the `catalog` extra (torch, transformers); the first run downloads the depth model (about 100 MB).
+Run as its own process, also by the service, so the model leaves the memory when it is done.
 """
 import sys
 from pathlib import Path

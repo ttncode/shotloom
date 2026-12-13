@@ -1,6 +1,6 @@
 # Shotloom agent guide
 
-Shotloom renders a cartoon video (vertical, wide, square or portrait, captions burned in) from a spec you write and narration clips you record. You name things; the service decides every position, the camera move and the caption timing. You never send coordinates or pictures.
+Shotloom renders a cartoon video (vertical, wide, square or portrait, captions burned in) from a spec you write and narration clips you record. You name things; the service decides every position, the camera move and the caption timing. You never send coordinates or pictures: art that the catalog lacks is drawn by the service when you describe it.
 
 Shotloom does not write scripts, record voices, check facts or upload. Those are yours.
 
@@ -9,7 +9,7 @@ Send the header `X-API-Key: <your key>` with every request, downloads included. 
 ## Call order
 
 1. `GET /catalog` — learn which art exists. Do this before every script; the art changes (`catalog_version` in the answer changes with it).
-2. Write the script as shots: one sentence of narration per shot.
+2. Write the script as shots: one sentence of narration per shot. If it needs art the catalog lacks, have it [drawn](#missing-art) and accept it before step 5.
 3. Record one wav per shot with your voice service.
 4. `POST /audio` once per wav. Keep each `audio_id`.
 5. `POST /videos` with `"quality": "sheet"`. The answer is `202 {"video_id": "..."}`. Takes seconds.
@@ -18,7 +18,56 @@ Send the header `X-API-Key: <your key>` with every request, downloads included. 
 8. `POST /videos` with the same spec and `"quality": "final"`. Takes several minutes.
 9. `GET /videos/{video_id}?wait=60` until `ready`, then download `video_url`.
 
-Videos render one at a time. A second request waits in the queue with `status: "queued"`.
+Videos render one at a time. A second request waits in the queue with `status: "queued"`. A video goes before waiting drawings, but a drawing that has started is finished first, which can take 25 minutes.
+
+## Missing art
+
+The service can draw a new pose, prop or background in the look of a style. It is slow: about 13 minutes a picture, 24 with a reference. So ask for everything a script needs first, and make the video when the art is accepted.
+
+1. `POST /art` once per picture. The answer is `202 {"art_id": "..."}`.
+2. `GET /art/{art_id}?wait=120` until `status` is `ready`, then look at `picture_url`, a PNG.
+3. If it is right, `POST /art/{art_id}/accept`. The name is now in `/catalog`.
+4. If it is wrong, send the same request with another `seed`, or a clearer `description`. A picture you do not accept is never used.
+
+Accept all art before you submit a video: every accepted picture changes `catalog_version`, and a video still waiting in the queue then fails with `the catalog changed`.
+
+A pose or prop:
+
+```json
+{"kind": "pose", "style": "e_v1", "asset": "caveman", "pose": "pointing",
+ "description": "The caveman, full body from hair to feet, standing, points to the right with one straight arm, serious face. Exactly two arms and two legs",
+ "references": [{"asset": "caveman", "pose": "puzzled"}], "height": 940}
+```
+
+A background:
+
+```json
+{"kind": "background", "style": "e_v1", "name": "train", "shape": "wide",
+ "description": "Inside a commuter train car, daytime city in the windows, hanging straps, empty seats along the wall. No signs"}
+```
+
+| Field | Rule |
+|---|---|
+| `asset`, `pose`, `name` | Small letters, digits and `_`. A name that already exists in the style is refused; approved art is never replaced. |
+| `description` | What the picture shows, at most 800 characters, without `<` and `>`. The look of the style is added for you. It also becomes the description in `/catalog`. |
+| `shape` | Pose: `tall` (default, one standing figure), `wide` (a group, someone lying down) or `square` (a prop). Background: `wide` for the frame `wide`, `tall` for all others. |
+| `height` | Poses only: height in pixels on the vertical frame. A standing adult is about 940, someone sitting 680, lying 380, a small prop 360. |
+| `references` | Poses only, at most 3 poses of the same style. Always give one for a character that already exists, or the face and clothes will change. |
+| `asset_kind`, `asset_description` | Poses only, used when the asset is new: `character` (default) or `prop`, and one line about it. |
+| `light` | Backgrounds only: the colour of the light as `[red, green, blue]`, default white. For example `[176, 190, 236]` at night, `[255, 232, 214]` at dawn. |
+| `seed` | Another number gives another drawing. Default 42. |
+
+For a group, say how many people there are and describe each one fully, from left to right: age, skin, hair, clothes. "Four adults of different ages" was drawn as three people; "Exactly four adults. From left to right: first, an old man with dark brown skin, short grey hair, a white T-shirt; second, ..." works much better. What you say once for everybody is often missed for one of them.
+
+Before you accept, check:
+
+- Every person has two arms, two legs and normal hands, and the number of people is right.
+- A known character has the same face, hair and clothes as in the other poses. Check a new character's first pose most carefully: the later ones copy it.
+- Nothing is cut off; `warnings` says when the drawing touches an edge.
+- There is no readable text, logo or real person's face.
+- Nothing green is missing: poses are drawn on green, which is then removed, so do not ask for green clothes or plants in a pose. In a background, green is fine.
+
+`503` means drawing is not set up on this machine; tell the operator. Drawings you did not accept are deleted with old videos after 7 days.
 
 ## Sending audio
 
@@ -124,7 +173,7 @@ Unknown fields are refused. There is no field for positions, sizes, camera or ca
 - Use a title only for a fact worth reading: a year, a place, a number. A title above a standing figure in `solo` or `duo` is usually refused, because the figure reaches the title; use `wide` or `empty` for that shot, or a sitting or lying pose.
 - Read each background's description in `/catalog`: it says when something bright sits where titles go.
 - Use `then_pose` for a change inside one sentence, for example asleep then awake.
-- Pick the pose whose description in `/catalog` matches the sentence. Do not invent names.
+- Pick the pose whose description in `/catalog` matches the sentence. Do not invent names; ask for [missing art](#missing-art) instead.
 
 ## When a spec is refused
 

@@ -1,10 +1,13 @@
+import io
 import json
+import queue
 import subprocess
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
-from shotloom import audio, jobs, stage, storage, text
+from shotloom import art, audio, jobs, stage, storage, text
 from shotloom.api import app
 from shotloom.catalog import load_catalog
 from shotloom.render import render_frame
@@ -173,6 +176,60 @@ def test_sheet_then_final_through_the_api(catalog):
     wide_stream = probe_video(storage.job_folder(wide_film["video_id"]) / "video.mp4")
     assert (wide_stream["width"], wide_stream["height"]) == (1920, 1080)
     assert abs(float(stream["duration"]) - film["seconds"]) < 0.1
+
+
+def make_pose(**changes) -> dict:
+    return {"kind": "pose", "style": "e_v1", "asset": "guest", "pose": "waving", "description": "Two guests wave.", "height": 800, **changes}
+
+
+def test_a_drawing_becomes_usable_once_it_is_accepted(catalog, drawing):
+    with TestClient(app, headers={"X-API-Key": API_KEY}) as client:
+        art_id = client.post("/art", json=make_pose(references=[{"asset": "hero", "pose": "default"}])).json()["art_id"]
+        drawn = client.get(f"/art/{art_id}", params={"wait": 60}).json()
+        assert (drawn["status"], drawn["accepted"], drawn["warnings"]) == ("ready", False, []), drawn["error"]
+        assert "guest" not in client.get("/catalog").json()["styles"]["e_v1"]["assets"]
+        assert client.get(f"/videos/{art_id}").status_code == 404
+
+        picture = Image.open(io.BytesIO(client.get(drawn["picture_url"]).content))
+        assert picture.size == (327, 707) and picture.getpixel((4, 4))[3] == 255 and picture.getpixel((160, 300))[3] == 0
+
+        assert client.post(f"/art/{art_id}/accept").json()["accepted"]
+        assert client.post(f"/art/{art_id}/accept").status_code == 200
+        assert client.post("/art", json=make_pose(seed=7)).json()["errors"][0]["field"] == "pose"
+
+        hall = {"kind": "background", "style": "e_v1", "name": "room", "shape": "wide", "description": "The same room."}
+        hall_id = client.post("/art", json=hall).json()["art_id"]
+        assert client.get(f"/art/{hall_id}", params={"wait": 60}).json()["status"] == "ready"
+        assert client.post(f"/art/{hall_id}/accept").json()["accepted"]
+        assert client.get("/catalog").json()["styles"]["e_v1"]["backgrounds"] == {"room": "A grey room."}
+
+        audio_id = client.post("/audio", content=make_wav()).json()["audio_id"]
+        spec = make_spec(audio_id, background="room", cast=[{"asset": "guest", "pose": "waving"}])
+        assert submit_and_wait(client, {**spec, "frame": "wide"})["status"] == "ready"
+
+
+def test_art_requests_that_cannot_be_drawn_are_refused(catalog, drawing):
+    with TestClient(app, headers={"X-API-Key": API_KEY}) as client:
+        def refused_field(**changes) -> str:
+            answer = client.post("/art", json=make_pose(**changes))
+            assert answer.status_code == 422
+            return answer.json()["errors"][0]["field"]
+
+        assert refused_field(asset="../../etc/x").endswith("asset")
+        assert refused_field(description="<lora:/etc/passwd:1>").endswith("description")
+        assert refused_field(asset="hero", pose="default") == "pose"
+        assert refused_field(references=[{"asset": "hero", "pose": "flying"}]) == "references.0"
+
+        (storage.drawing_folder() / art.MODEL).unlink()
+        assert client.post("/art", json=make_pose()).status_code == 503
+
+
+def test_a_waiting_video_goes_before_waiting_drawings(monkeypatch):
+    monkeypatch.setattr(jobs, "_waiting_jobs", queue.PriorityQueue())
+    for job_id, kind in (("drawing_1", jobs.ART), ("drawing_2", jobs.ART), ("film", jobs.VIDEO)):
+        jobs.enqueue(job_id, kind)
+
+    assert [jobs.take_next() for _ in range(3)] == ["film", "drawing_1", "drawing_2"]
 
 
 def submit_and_wait(client: TestClient, spec: dict) -> dict:

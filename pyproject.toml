@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Only tools/estimate_nearness.py needs these; the service itself never loads a model.
+# Only shotloom/nearness.py needs these, for new backgrounds; the service runs it as a separate program.
 catalog = ["torch>=2.3", "transformers>=4.44"]
 
 [dependency-groups]

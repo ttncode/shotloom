@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from shotloom import audio, stage, storage
+from shotloom import art, audio, stage, storage
 from shotloom.catalog import TALL, WIDE, Catalog
 
 MOST_SHOTS = 60
@@ -118,6 +118,21 @@ def read_field(shot: ShotSpec, field: str):
     name, _, position = field.partition(".")
     value = getattr(shot, name)
     return value[int(position)] if position else value
+
+
+def find_art_errors(request: art.ArtRequest, catalog: Catalog) -> list[dict]:
+    """Every reason a drawing cannot be asked for."""
+    if request.style not in catalog.styles():
+        return [describe_error(None, "style", request.style, catalog.styles())]
+    if art.is_in_catalog(request, catalog):
+        field, name = ("pose", request.pose) if isinstance(request, art.PoseArt) else ("name", request.name)
+        return [describe_error(None, field, name, None, "already in the catalog; use it, or choose another name")]
+    if isinstance(request, art.BackgroundArt):
+        return []
+
+    drawn = catalog.assets(request.style)
+    return [describe_error(None, f"references.{position}", reference.model_dump(), drawn.get(reference.asset, list(drawn)))
+            for position, reference in enumerate(request.references) if reference.pose not in drawn.get(reference.asset, [])]
 
 
 def find_mixed_audio_errors(spec: VideoSpec) -> list[dict]:

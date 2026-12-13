@@ -52,7 +52,7 @@ build: ## Build the wheel into dist/
 
 .PHONY: nearness
 nearness: ## Write depth maps for BACKGROUNDS (needs setup-catalog)
-	$(UV) run python tools/estimate_nearness.py $(BACKGROUNDS)
+	$(UV) run python -m shotloom.nearness $(BACKGROUNDS)
 
 ##@ Cleanup
 

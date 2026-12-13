@@ -5,7 +5,7 @@ On disk, under the data folder:
     catalog/<style>/poses/<asset>/<pose>.png            transparent cutout
     catalog/<style>/backgrounds/<name>.png              tall backdrop, 9:16
     catalog/<style>/backgrounds/<name>.wide.png         wide backdrop, 16:9
-    catalog/<style>/backgrounds/<name>[.wide].nearness.png    depth map from tools/estimate_nearness.py
+    catalog/<style>/backgrounds/<name>[.wide].nearness.png    depth map from shotloom.nearness
 
 catalog.json names what exists and how to stage it; a name is usable in a style only when its files are there.
 """

@@ -1,6 +1,6 @@
 # Shotloom
 
-Shotloom is a small HTTP service that turns a shot list and recorded narration into a captioned cartoon video: vertical for shorts, or wide, square or portrait. A script-writing agent names characters, poses and backgrounds from a catalog of approved art; Shotloom places them, moves the camera, times the captions to the voice and returns an mp4. It runs on one CPU, with no GPU and no paid API.
+Shotloom is a small HTTP service that turns a shot list and recorded narration into a captioned cartoon video: vertical for shorts, or wide, square or portrait. A script-writing agent names characters, poses and backgrounds from a catalog of approved art, and has Shotloom draw what is missing; Shotloom places them, moves the camera, times the captions to the voice and returns an mp4. It runs on one CPU, with no GPU and no paid API.
 
 It is for people who run several short-video channels and want an agent to produce the films, while the look stays fixed.
 
@@ -26,7 +26,7 @@ sequenceDiagram
 Three rules keep the films consistent:
 
 - **The caller sends names, never pixels.** A shot picks a `layout` and fills its slots; Shotloom owns every coordinate.
-- **Only catalog art is allowed.** A name that is not in the catalog is refused with the list of names that are.
+- **Only catalog art is allowed.** A name that is not in the catalog is refused with the list of names that are. Art that Shotloom draws enters the catalog only after the caller looked at it and accepted it.
 - **One shot is one audio clip.** The shot lasts as long as its clip, so voice, picture and captions cannot drift apart.
 
 Shotloom contains no language model and does not record voices. Writing the script, recording the narration, fact-checking and uploading belong to the caller, and so does knowing which channel a film is for: Shotloom has no notion of channels.
@@ -67,6 +67,9 @@ uv run python examples/submit_video.py film.json out/ final    # the mp4
 | `POST /videos` (body: a spec) | `202 {"video_id"}` or `422 {"errors": [...]}` |
 | `GET /videos/{id}?wait=60` | `status`, `progress`, `seconds`, `video_url`, `sheet_urls`, `checks`, `error` |
 | `GET /videos/{id}/file`, `GET /videos/{id}/sheets/{n}` | The mp4, a review sheet (JPEG) |
+| `POST /art` (body: a description of one picture) | `202 {"art_id"}`, `422 {"errors": [...]}`, or `503` when drawing is not set up |
+| `GET /art/{id}?wait=60`, `GET /art/{id}/picture` | `status`, `accepted`, `picture_url`, `warnings`, `error`; the PNG |
+| `POST /art/{id}/accept` | Adds the drawing to the catalog |
 | `GET /health` | `{"status": "ok"}` |
 
 ### How an agent learns the API
@@ -164,7 +167,7 @@ Shotloom also refuses what would look broken on screen: a cutout that leaves the
 
 ## Catalog
 
-The catalog is one folder under the data folder. Nothing is drawn by the service: each picture is made and approved by a person, then placed here. The folder is read on every request, so new art is usable without a restart.
+The catalog is one folder under the data folder. Pictures get here in two ways: a person places a file and describes it in `catalog.json`, or Shotloom [draws](#drawing-missing-art) one and the caller accepts it. The folder is read on every request, so new art is usable without a restart.
 
 ```text
 data/catalog/
@@ -172,7 +175,7 @@ data/catalog/
   <style>/poses/<asset>/<pose>.png           transparent cutout, trimmed to its content
   <style>/backgrounds/<name>.png             tall picture, 9:16; also cut down for square and portrait
   <style>/backgrounds/<name>.wide.png        wide picture, 16:9, only for the wide frame
-  <style>/backgrounds/<name>[.wide].nearness.png    depth map of each, written by tools/estimate_nearness.py
+  <style>/backgrounds/<name>[.wide].nearness.png    depth map of each, written by shotloom/nearness.py
 ```
 
 `catalog.json` names the assets and how to stage them:
@@ -201,12 +204,27 @@ data/catalog/
 
 The two styles are `e_v1` (hand-drawn look, oval shadows) and `e_v2` (glossy 3D look, silhouette shadows). A style is offered when it has a folder, and an asset or background is listed for a style only when its files exist there.
 
-Depth maps need the optional extra, which the service itself never loads:
+A background placed by hand also needs a depth map, made with an optional extra:
 
 ```bash
-uv sync --extra catalog
-uv run python tools/estimate_nearness.py data/catalog/<style>/backgrounds/*.png
+make setup-catalog
+make nearness BACKGROUNDS="data/catalog/<style>/backgrounds/<name>.png"
 ```
+
+### Drawing missing art
+
+`POST /art` draws a pose, a prop or a background with [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), run locally by [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp). No graphics card and no paid service are needed, but it is slow: on a 4-core i5-7400 about 13 minutes a picture, 24 with a reference. The agent guide explains the request and what to check before accepting.
+
+It is off until these files are in `data/drawing/` (about 9 GB):
+
+| File | What it is |
+|---|---|
+| `sd-cli` | The program, built from stable-diffusion.cpp for this machine |
+| `flux-2-klein-4b-Q8_0.gguf` | The image model |
+| `Qwen3-4B-Q8_0.gguf` | Its text model |
+| `flux2-vae.safetensors` | Its decoder |
+
+Backgrounds also need `make setup-catalog`, for their depth maps.
 
 ## What the film looks like
 
@@ -223,12 +241,13 @@ Settings come from environment variables. `make dev` and the systemd unit read t
 |---|---|---|
 | `SHOTLOOM_API_KEY` | none, required | Key every request must send as `X-API-Key`; only `/health` is open |
 | `SHOTLOOM_DATA` | `./data` | Catalog, uploaded audio and jobs |
+| `SHOTLOOM_DRAWING` | `drawing` in the data folder | The image model and its program |
 | `SHOTLOOM_PORT` | `8300` | Port on `127.0.0.1` |
 | `SHOTLOOM_FONT` | Noto Sans Bold | Font for captions and titles |
 | `SHOTLOOM_KEEP_DAYS` | `7` | Days before finished jobs and audio clips are deleted |
 
 - **One key.** Every request except `/health` needs the header `X-API-Key`. The service binds to `127.0.0.1`; to reach it from another machine, put a tunnel such as `ngrok http 8300` in front of it, which serves it over HTTPS. Never send the key over plain HTTP.
-- **One render at a time.** Videos wait in a queue. A render holds `data/machine.lock`; run other heavy work on the same machine under `flock data/machine.lock <command>` to take turns with it.
+- **One job at a time.** Videos and drawings share a queue; a video goes before waiting drawings, but not before one that has started. A job holds `data/machine.lock`; run other heavy work on the same machine under `flock data/machine.lock <command>` to take turns with it.
 - **Restarts are safe.** Each job is a folder with a `job.json`. On start-up, queued jobs wait again and an interrupted render starts over. A job interrupted twice is marked `failed` with `interrupted twice`.
 - **Start on boot.** [`deploy/shotloom.service`](deploy/shotloom.service) is an example systemd user unit.
 
@@ -242,6 +261,8 @@ shotloom/stage.py     frames, layouts, actions, and what cannot fit on screen
 shotloom/render.py    frames, review sheets, the mp4
 shotloom/text.py      caption splitting, timing and drawing
 shotloom/audio.py     clip checks, joining, loudness
+shotloom/art.py       drawing new art and adding it to the catalog
+shotloom/nearness.py  depth maps for backgrounds, run as its own program
 shotloom/jobs.py      the queue and restart recovery
 shotloom/storage.py   every path in one place
 shotloom/guide.md     the agent guide served at /guide.md
@@ -252,7 +273,8 @@ shotloom/llms.txt     the agent index served at /llms.txt
 
 - Captions are timed by letter count inside each shot, not by the spoken words, so a caption can lead or lag the voice slightly in a long shot.
 - No music or sound effects.
-- No endpoint draws new art or deletes a video.
+- No endpoint deletes a video or a picture.
+- The image model sometimes draws a wrong number of fingers or people; only the caller's check catches it.
 - Titles are not checked against busy parts of a background, such as a sun behind the text.
 
 ## License
