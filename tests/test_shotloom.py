@@ -1,6 +1,7 @@
 import json
 import subprocess
 
+import pytest
 from fastapi.testclient import TestClient
 
 from shotloom import audio, jobs, stage, storage, text
@@ -50,11 +51,12 @@ def test_captions_can_be_switched_off_and_then_text_is_optional(catalog):
 
 def frame_without_caption_differs(spec: VideoSpec, change: dict) -> bool:
     def first_frame(spec: VideoSpec):
-        shot = stage.stage_shot(shots_as_drawn(spec)[0], 0, spec.style, load_catalog())
+        shot = stage.stage_shot(shots_as_drawn(spec)[0], 0, spec.style, stage.FRAMES[spec.frame], load_catalog())
         return render_frame(shot, spec.style, 0)
 
     captioned, plain = first_frame(spec), first_frame(spec.model_copy(update=change))
-    below_ground = (0, stage.GROUND_Y + 20, stage.WIDTH, stage.HEIGHT)
+    frame = stage.FRAMES[spec.frame]
+    below_ground = (0, frame.ground_y + 20, frame.width, frame.height)
     return captioned.crop(below_ground).tobytes() != plain.crop(below_ground).tobytes()
 
 
@@ -67,6 +69,37 @@ def test_a_cutout_that_leaves_the_frame_is_refused(catalog):
 
     assert [error["field"] for error in errors] == ["cast.0"]
     assert "too wide" in errors[0]["message"]
+
+
+@pytest.mark.parametrize(("frame", "background"), [("wide", "hall"), ("square", "room"), ("portrait", "room")])
+def test_every_frame_renders_at_its_own_size(catalog, frame, background):
+    audio_id = audio.store_audio(make_wav()).audio_id
+    spec = VideoSpec.model_validate({**make_spec(audio_id, background=background), "frame": frame})
+
+    assert find_spec_errors(spec, load_catalog()) == []
+    shot = stage.stage_shot(spec.shots[0], 0, spec.style, stage.FRAMES[frame], load_catalog())
+    assert render_frame(shot, spec.style, 0).size == {"wide": (1920, 1080), "square": (1080, 1080), "portrait": (1080, 1350)}[frame]
+
+
+def test_a_background_is_refused_in_a_frame_it_was_not_drawn_for(catalog):
+    audio_id = audio.store_audio(make_wav()).audio_id
+    tall_in_wide = VideoSpec.model_validate({**make_spec(audio_id, background="room"), "frame": "wide"})
+    wide_in_vertical = VideoSpec.model_validate(make_spec(audio_id, background="hall"))
+
+    [wide_error], [tall_error] = find_spec_errors(tall_in_wide, load_catalog()), find_spec_errors(wide_in_vertical, load_catalog())
+
+    assert (wide_error["allowed"], tall_error["allowed"]) == (["hall"], ["room"])
+    assert "no wide picture" in wide_error["message"] and "no tall picture" in tall_error["message"]
+
+
+def test_a_three_line_title_stays_inside_every_frame(catalog):
+    audio_id = audio.store_audio(make_wav()).audio_id
+    for name, frame in stage.FRAMES.items():
+        background = "hall" if name == "wide" else "room"
+        spec = VideoSpec.model_validate(make_spec(audio_id, background=background, layout="empty", cast=[], title="One\nTwo\nThree"))
+        shot = stage.stage_shot(spec.shots[0], 0, spec.style, frame, load_catalog())
+        _, height = text.measure_title(shot.title, frame.title_size)
+        assert stage.title_centre_y(shot) - height / 2 >= stage.TITLE_TOP, name
 
 
 def test_audio_warnings_flag_a_shot_that_flashes_by(catalog):
@@ -100,8 +133,9 @@ def test_agent_guide_names_every_layout_and_action_the_code_has():
         schema = client.get("/openapi.json").json()["components"]["schemas"]
 
     assert "/guide.md" in index and "/catalog" in index
-    for name in [*stage.LAYOUTS, *stage.ACTIONS]:
+    for name in [*stage.LAYOUTS, *stage.ACTIONS, *stage.FRAMES]:
         assert f"| `{name}` |" in guide, name
+    assert schema["VideoSpec"]["properties"]["frame"]["enum"] == list(stage.FRAMES)
     assert schema["ShotSpec"]["properties"]["layout"]["enum"] == list(stage.LAYOUTS)
     assert schema["CastMember"]["properties"]["action"]["enum"] == list(stage.ACTIONS)
     assert set(schema["SpecError"]["properties"]) == {"shot", "field", "value", "allowed", "message"}
@@ -110,7 +144,9 @@ def test_agent_guide_names_every_layout_and_action_the_code_has():
 def test_sheet_then_final_through_the_api(catalog):
     with TestClient(app, headers={"X-API-Key": API_KEY}) as client:
         audio_id = client.post("/audio", content=make_wav()).json()["audio_id"]
-        assert "hero" in client.get("/catalog").json()["styles"]["e_v1"]["assets"]
+        art = client.get("/catalog").json()["styles"]["e_v1"]
+        assert "hero" in art["assets"]
+        assert (list(art["backgrounds"]), list(art["wide_backgrounds"])) == (["room"], ["hall"])
 
         refused = client.post("/videos", json=make_spec(audio_id, layout="sideways"))
         assert refused.status_code == 422
@@ -129,8 +165,13 @@ def test_sheet_then_final_through_the_api(catalog):
         assert abs(film["checks"]["lufs"] - audio.TARGET_LUFS) < 1.5
         assert film["checks"]["true_peak_dbtp"] <= -1.5
 
+        wide_film = submit_and_wait(client, {**make_spec(audio_id, background="hall"), "quality": "final", "frame": "wide"})
+        assert wide_film["status"] == "ready", wide_film["error"]
+
     stream = probe_video(storage.job_folder(film["video_id"]) / "video.mp4")
     assert (stream["width"], stream["height"], stream["color_space"]) == (1080, 1920, "bt709")
+    wide_stream = probe_video(storage.job_folder(wide_film["video_id"]) / "video.mp4")
+    assert (wide_stream["width"], wide_stream["height"]) == (1920, 1080)
     assert abs(float(stream["duration"]) - film["seconds"]) < 0.1
 
 

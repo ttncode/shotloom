@@ -13,7 +13,7 @@ from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
 
 from shotloom import audio, jobs, storage
-from shotloom.catalog import Catalog, load_catalog
+from shotloom.catalog import TALL, WIDE, Catalog, load_catalog
 from shotloom.spec import VideoSpec, describe_error, find_spec_errors
 
 LARGEST_AUDIO_BYTES = 20 * 1024 * 1024
@@ -107,14 +107,19 @@ def read_catalog() -> dict:
 
 
 def describe_style(catalog: Catalog, style: str) -> dict:
-    assets, backgrounds = catalog.manifest["assets"], catalog.manifest["backgrounds"]
+    assets = catalog.manifest["assets"]
     return {
         "assets": {asset: {"kind": assets[asset].get("kind", "prop"),
                            "description": assets[asset].get("description", ""),
                            "poses": {pose: assets[asset]["poses"][pose].get("description", "") for pose in poses}}
                    for asset, poses in catalog.assets(style).items()},
-        "backgrounds": {name: backgrounds[name].get("description", "") for name in catalog.backgrounds(style)},
+        "backgrounds": describe_backgrounds(catalog, style, TALL),
+        "wide_backgrounds": describe_backgrounds(catalog, style, WIDE),
     }
+
+
+def describe_backgrounds(catalog: Catalog, style: str, backdrop: str) -> dict[str, str]:
+    return {name: catalog.backdrop_entry(name, backdrop).get("description", "") for name in catalog.backgrounds(style, backdrop)}
 
 
 @app.post("/audio", response_model=AudioAnswer, openapi_extra=WAV_BODY)

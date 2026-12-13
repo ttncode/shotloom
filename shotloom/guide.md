@@ -1,6 +1,6 @@
 # Shotloom agent guide
 
-Shotloom renders a vertical cartoon short (1080x1920, captions burned in) from a spec you write and narration clips you record. You name things; the service decides every position, the camera move and the caption timing. You never send coordinates or pictures.
+Shotloom renders a cartoon video (vertical, wide, square or portrait, captions burned in) from a spec you write and narration clips you record. You name things; the service decides every position, the camera move and the caption timing. You never send coordinates or pictures.
 
 Shotloom does not write scripts, record voices, check facts or upload. Those are yours.
 
@@ -39,6 +39,7 @@ A shot lasts as long as its clip plus a 0.22 s pause, rounded up to a whole fram
   "spec_version": 1,
   "style": "e_v1",
   "quality": "sheet",
+  "frame": "vertical",
   "captions": true,
   "shots": [
     {
@@ -59,22 +60,36 @@ A shot lasts as long as its clip plus a 0.22 s pause, rounded up to a whole fram
 | Field | Rule |
 |---|---|
 | `spec_version` | Always `1`. |
-| `style` | A style from `/catalog`. One style for the whole video. `e_v1` is a flat hand-drawn look with black outlines; `e_v2` is a glossy 3D look. Both use the same asset and pose names. |
+| `style` | A style from `/catalog`. One style for the whole video. `e_v1` is a flat hand-drawn look with black outlines; `e_v2` is a glossy 3D look. A name is usable only in the styles that list it. |
 | `quality` | `sheet` or `final`. |
+| `frame` | Optional, default `vertical`. The shape of the whole video; one of the frames below. |
 | `captions` | Optional, default `true`. `false` renders the whole video without captions; titles are still drawn. Most viewers of shorts watch muted, so leave captions on unless you were asked for a video without them. |
 | `shots` | 1 to 60 shots, played in order. |
 | `shots[].text` | The exact words spoken in this shot's clip, at most 400 characters. Captions are cut from it. Required unless `captions` is `false`; then it is ignored and may be left out. |
 | `shots[].audio_id` | From `POST /audio`. One clip per shot. |
-| `shots[].background` | A background of the chosen style from `/catalog`. |
+| `shots[].background` | A background of the chosen style from `/catalog`: a name under `wide_backgrounds` when `frame` is `wide`, under `backgrounds` for every other frame. |
 | `shots[].layout` | One of the layouts below. |
 | `shots[].cast` | Exactly as many members as the layout takes, in slot order. Later members are drawn in front. |
 | `shots[].cast[].asset` | An asset of the chosen style from `/catalog`. |
 | `shots[].cast[].pose` | A pose of that asset. Defaults to `default`; characters usually have no `default`, so name one. |
 | `shots[].cast[].action` | One of the actions below. Defaults to `still`. |
 | `shots[].cast[].then_pose` | Optional second pose. The cutout switches to it halfway through the shot. |
-| `shots[].title` | Optional large text near the top: a year, a name, a number. At most 3 lines, broken with `\n`. The letters are large: a line fits about 11 letters, so "Jerome Siegel" needs two lines. |
+| `shots[].title` | Optional large text near the top: a year, a name, a number. At most 3 lines, broken with `\n`. The letters are large: a line fits about 11 letters in `vertical` and `portrait` (so "Jerome Siegel" needs two lines), 13 in `square`, 24 in `wide`. |
 
 Unknown fields are refused. There is no field for positions, sizes, camera or caption timing.
+
+## Frames
+
+| Frame | Size | Use it for | Backgrounds from |
+|---|---|---|---|
+| `vertical` | 1080x1920 | Phone shorts: YouTube Shorts, TikTok, Reels. The default | `backgrounds` |
+| `wide` | 1920x1080 | Normal YouTube, television, laptop | `wide_backgrounds` |
+| `square` | 1080x1080 | Instagram and Facebook feed | `backgrounds` |
+| `portrait` | 1080x1350 | Instagram feed, taller than square | `backgrounds` |
+
+- The layouts and actions are the same in every frame. The frame `wide` and the layout `wide` are two different things.
+- `/catalog` describes the two shapes of a background separately, because the pictures differ. A name may be in one list, or in both.
+- `square` and `portrait` show less of the top and bottom of a background than `vertical`; check on the sheet that nothing important is cut off.
 
 ## Layouts
 
@@ -127,6 +142,8 @@ Unknown fields are refused. There is no field for positions, sizes, camera or ca
 | Message says | Do this |
 |---|---|
 | `not in the catalog` | Replace `value` with one of `allowed`. |
+| `this background has no ... picture` | It exists, but not in the shape this frame needs. Pick one of `allowed`, or another `frame`. |
+| `unknown frame` | Use one of `allowed`. |
 | `layout ... takes exactly N cast` | Give that shot N cast members, or pick another layout. |
 | `unknown audio` | Send the wav to `POST /audio` and use the returned id. |
 | `too wide for this slot` | Move that cutout to a layout with a centre slot: `solo` or `wide`. |

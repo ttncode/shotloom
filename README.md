@@ -1,6 +1,6 @@
 # Shotloom
 
-Shotloom is a small HTTP service that turns a shot list and recorded narration into a captioned, vertical cartoon short. A script-writing agent names characters, poses and backgrounds from a catalog of approved art; Shotloom places them, moves the camera, times the captions to the voice and returns an mp4. It runs on one CPU, with no GPU and no paid API.
+Shotloom is a small HTTP service that turns a shot list and recorded narration into a captioned cartoon video: vertical for shorts, or wide, square or portrait. A script-writing agent names characters, poses and backgrounds from a catalog of approved art; Shotloom places them, moves the camera, times the captions to the voice and returns an mp4. It runs on one CPU, with no GPU and no paid API.
 
 It is for people who run several short-video channels and want an agent to produce the films, while the look stays fixed.
 
@@ -104,11 +104,23 @@ The service documents itself, so an agent needs only the base URL:
 ```
 
 - `quality` is `sheet` (contact sheets only, seconds to make) or `final` (the mp4, plus the same sheets).
+- `frame` (optional, default `vertical`) is the shape of the video; see [Frames](#frames).
 - `captions` (optional, default `true`): set `false` for a video without captions; `text` may then be left out. Titles are still drawn.
 - `cast` fills the layout's slots in order, back to front. `pose` defaults to `default`, `action` to `still`.
 - `then_pose` on a cast member swaps the pose halfway through the shot.
 - `title` is optional large text near the top, at most three lines.
 - A video has at most 60 shots.
+
+### Frames
+
+| Frame | Size | Use it for | Backgrounds from |
+|---|---|---|---|
+| `vertical` | 1080x1920 | Phone shorts: YouTube Shorts, TikTok, Reels. The default | `backgrounds` |
+| `wide` | 1920x1080 | Normal YouTube, television, laptop | `wide_backgrounds` |
+| `square` | 1080x1080 | Instagram and Facebook feed | `backgrounds` |
+| `portrait` | 1080x1350 | Instagram feed, taller than square | `backgrounds` |
+
+The last column is the list in `GET /catalog` that names the backgrounds usable in that frame.
 
 ### Layouts and actions
 
@@ -131,7 +143,7 @@ The service documents itself, so an agent needs only the base URL:
 | `flicker` | Quick small tilt: a fire, a candle |
 | `rise` | Shoots up from below the frame, then bounces: startled, waking |
 
-Layouts and actions are fixed in the code, so they are documented here and not returned by `GET /catalog`. Only the art changes while the service runs.
+Frames, layouts and actions are fixed in the code, so they are documented here and not returned by `GET /catalog`. Only the art changes while the service runs.
 
 ### Errors
 
@@ -158,8 +170,9 @@ The catalog is one folder under the data folder. Nothing is drawn by the service
 data/catalog/
   catalog.json
   <style>/poses/<asset>/<pose>.png           transparent cutout, trimmed to its content
-  <style>/backgrounds/<name>.png             9:16 picture
-  <style>/backgrounds/<name>.nearness.png    depth map, written by tools/estimate_nearness.py
+  <style>/backgrounds/<name>.png             tall picture, 9:16; also cut down for square and portrait
+  <style>/backgrounds/<name>.wide.png        wide picture, 16:9, only for the wide frame
+  <style>/backgrounds/<name>[.wide].nearness.png    depth map of each, written by tools/estimate_nearness.py
 ```
 
 `catalog.json` names the assets and how to stage them:
@@ -174,12 +187,15 @@ data/catalog/
     "bed": {"kind": "prop", "may_leave_frame": true, "poses": {"default": {"height": 420}}}
   },
   "backgrounds": {
-    "bedroom": {"ground": 0.73, "light": [255, 232, 214], "description": "Bedroom at dawn."}
+    "bedroom": {"ground": 0.73, "light": [255, 232, 214], "description": "Bedroom at dawn.",
+                "wide": {"ground": 0.8, "light": [255, 232, 214], "description": "The same bedroom, wide."}},
+    "train": {"wide": {"ground": 0.8, "description": "Commuter train; drawn wide only."}}
   }
 }
 ```
 
-- `height`: the cutout's height in pixels on the 1080x1920 frame, before the layout scales it.
+- `height`: the cutout's height in pixels on the 1080x1920 frame, before the layout and the other frames scale it.
+- `wide`: the same three fields for the wide picture. Leave it out when there is none; leave the outer fields out when there is only a wide one.
 - `ground`: how far down the background the ground line lies (0 = top, 1 = bottom). Feet are placed on it.
 - `light`: the colour of the scene's light; cutouts are tinted by it.
 
@@ -194,7 +210,7 @@ uv run python tools/estimate_nearness.py data/catalog/<style>/backgrounds/*.png
 
 ## What the film looks like
 
-- 1080x1920, 24 fps, H.264 High, yuv420p, tagged BT.709, CRF 17, fast start
+- 1080x1920, or the size of the chosen [frame](#frames), 24 fps, H.264 High, yuv420p, tagged BT.709, CRF 17, fast start
 - AAC audio at 48 kHz, mastered to about -16 LUFS with true peak held under -1.5 dBTP; the measured loudness and true peak come back in `checks`
 - Bold white captions of up to three words that never run across a comma or a sentence end (off with `"captions": false`)
 - A slow push-in on every shot, with near parts of the background sliding more than far parts
@@ -222,7 +238,7 @@ Settings come from environment variables. `make dev` and the systemd unit read t
 shotloom/api.py       HTTP routes
 shotloom/spec.py      the spec and its check against the catalog
 shotloom/catalog.py   reading the catalog
-shotloom/stage.py     layouts, actions, and what cannot fit on screen
+shotloom/stage.py     frames, layouts, actions, and what cannot fit on screen
 shotloom/render.py    frames, review sheets, the mp4
 shotloom/text.py      caption splitting, timing and drawing
 shotloom/audio.py     clip checks, joining, loudness
