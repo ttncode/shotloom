@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>New Video – Shotloom Studio</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' role='img' aria-label='Shotloom'%3E%3Cstyle%3E.ink { fill: %2317130F } .thread { fill: %23E85D0C } @media (prefers-color-scheme: dark) { .ink { fill: %23FAF6F0 } .thread { fill: %23FF7A2B } }%3C/style%3E%3Cg transform='translate(-.45,.15) scale(.25)'%3E%3Cpath class='ink' d='M11.00,8.00 A6.0,6.0 0 0 1 23.00,8.00 L23.00,37.50 L11.00,44.41 Z M60.00,29.80 A6.0,6.0 0 0 1 54.00,40.20 L26.50,24.35 L26.50,10.50 Z'/%3E%3Cpath class='thread' d='M15.00,60.00 A6.0,6.0 0 0 1 9.00,49.60 L36.16,33.95 L48.17,40.88 Z'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#0088FF, #0091FF);
+  --accent-text: light-dark(#0055B3, #5CB8FF);
+  --accent-fill: #1E6EF4;
+  --on-accent: #FFFFFF;
+  --logo-ink: light-dark(#17130F, #FAF6F0);
+  --logo-thread: light-dark(#E85D0C, #FF7A2B);
+  --green: light-dark(#34C759, #30D158);
+  --red-text: light-dark(#D70015, #FF6165);
+  --label: light-dark(#000000, #FFFFFF);
+  --label-secondary: light-dark(rgb(60 60 67 / .78), rgb(235 235 245 / .68));
+  --fill: light-dark(rgb(120 120 128 / .20), rgb(120 120 128 / .36));
+  --fill-secondary: light-dark(rgb(120 120 128 / .16), rgb(120 120 128 / .32));
+  --fill-tertiary: light-dark(rgb(118 118 128 / .12), rgb(118 118 128 / .24));
+  --bg-grouped: light-dark(#F2F2F7, #000000);
+  --bg-grouped-secondary: light-dark(#FFFFFF, #1C1C1E);
+  --bg-grouped-tertiary: light-dark(#F2F2F7, #2C2C2E);
+  --separator: light-dark(rgb(60 60 67 / .29), rgb(84 84 88 / .60));
+  --control-knob: #FFFFFF;
+  --segment-selected: light-dark(#FFFFFF, #636366);
+  --picture-ground: light-dark(#E5E5EA, #D1D1D6);
+  --font-text: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --text-title1: 700 1.75rem/1.214 var(--font-text);
+  --text-title3: 600 1.25rem/1.25 var(--font-text);
+  --text-headline: 600 1.0625rem/1.294 var(--font-text);
+  --text-body: 400 1.0625rem/1.294 var(--font-text);
+  --text-subheadline: 400 .9375rem/1.333 var(--font-text);
+  --text-footnote: 400 .8125rem/1.385 var(--font-text);
+  --margin: 16px;
+  --hit-target: 44px;
+  --radius-sm: 10px;
+  --radius-lg: 16px;
+  --radius-capsule: 999px;
+  --material-tint: light-dark(rgb(250 250 250 / .86), rgb(28 28 30 / .84));
+  --ease-snappy: linear(0,0.021,0.075,0.148,0.233,0.322,0.41,0.494,0.573,0.644,0.707,0.762,0.809,0.85,0.884,0.912,0.934,0.953,0.967,0.978,0.987,0.994,0.998,1.002,1.004,1.005,1.006,1.006,1.006,1.006,1.005,1.005,1.004,1.004,1.003,1.003,1.002,1.002,1.002,1.001,1);
+}
+@media (prefers-contrast: more) {
+  :root {
+    --accent: light-dark(#1E6EF4, #5CB8FF);
+    --label-secondary: light-dark(rgb(60 60 67 / .92), rgb(235 235 245 / .88));
+    --separator: light-dark(#8E8E93, #8E8E93);
+  }
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg-grouped); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 80px; }
+body { margin: 0; font: var(--text-body); color: var(--label); }
+h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+[hidden] { display: none !important; }
+:focus-visible, .choice:has(:focus-visible), .segment:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.unseen { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.bar { position: sticky; inset-block-start: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 8px) var(--margin) 8px; }
+.glass { background: var(--material-tint); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  border-block-end: .5px solid var(--separator); }
+.bar h1 { display: flex; align-items: center; gap: 8px; font: var(--text-headline); }
+.logo { inline-size: 28px; block-size: 28px; fill: var(--logo-ink); }
+.logo.large { inline-size: 56px; block-size: 56px; }
+.logo .thread { fill: var(--logo-thread); }
+
+.button { font: var(--text-headline); min-block-size: var(--hit-target); padding: 0 20px; border: 0; border-radius: var(--radius-capsule);
+  background: var(--fill-secondary); color: var(--accent-text); transition: transform 200ms ease-out, opacity 200ms ease-out; }
+.button:active { transform: scale(.97); opacity: .7; transition-duration: 0s; }
+.button.prominent { background: var(--accent-fill); color: var(--on-accent); }
+.button.plain { background: none; padding: 0 10px; font: var(--text-subheadline); }
+.button.destructive { color: var(--red-text); }
+.button:disabled { opacity: .4; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; max-inline-size: 1280px; margin: 0 auto;
+  padding: 24px var(--margin) calc(env(safe-area-inset-bottom) + 48px); }
+.settings { display: grid; gap: 32px; align-content: start; min-inline-size: 0; }
+.group { display: grid; gap: 10px; min-inline-size: 0; }
+.group > h2 { font: var(--text-title3); }
+.note { font: var(--text-footnote); color: var(--label-secondary); }
+.panel { background: var(--bg-grouped-secondary); border-radius: var(--radius-lg); padding: 16px; display: grid; gap: 16px; min-inline-size: 0; }
+.panel h3 { font: var(--text-headline); }
+
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(116px, 100%), 1fr)); gap: 12px; }
+.choice { position: relative; display: grid; gap: 6px; align-content: start; padding: 8px; border-radius: var(--radius-lg); background: var(--bg-grouped-tertiary); }
+.choice input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; }
+.choice:has(:checked) { box-shadow: inset 0 0 0 3px var(--accent-fill); }
+.choice:has(:checked)::after { content: ""; position: absolute; inset: 14px 14px auto auto; inline-size: 24px; block-size: 24px; border-radius: 50%;
+  background: var(--accent-fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12.5l3.5 3.5L17 9'/%3E%3C/svg%3E"); }
+.choice .name { font: var(--text-subheadline); font-weight: 600; overflow-wrap: anywhere; }
+.choice .name::first-letter { text-transform: uppercase; }
+.choice .note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.picture { display: block; inline-size: 100%; block-size: 120px; object-fit: contain; padding: 6px; border-radius: 8px; background: var(--picture-ground); }
+.picture.scene { object-fit: cover; padding: 0; block-size: auto; }
+.choices:has(.scene.wide) { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
+.scene.wide { aspect-ratio: 16 / 9; }
+.scene.tall { aspect-ratio: 9 / 16; }
+.shape { display: grid; place-items: center; block-size: 72px; }
+.shape span { display: block; border-radius: 6px; background: var(--fill); border: 1.5px solid var(--label-secondary); }
+
+.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: relative; isolation: isolate; padding: 2px;
+  background: var(--fill-tertiary); border-radius: var(--radius-capsule); }
+.segments::before { content: ""; position: absolute; inset-block: 2px; inset-inline-start: 2px; z-index: -1; inline-size: calc((100% - 4px) / var(--count));
+  border-radius: var(--radius-capsule); background: var(--segment-selected); box-shadow: 0 3px 8px rgb(0 0 0 / .12), 0 3px 1px rgb(0 0 0 / .04);
+  transform: translateX(calc(var(--index) * 100%)); transition: transform 418ms var(--ease-snappy); }
+.segment { position: relative; display: grid; place-items: center; min-block-size: 40px; padding: 0 6px; text-align: center; border-radius: var(--radius-capsule);
+  font: var(--text-subheadline); font-weight: 500; }
+.segment input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; }
+
+.field { display: grid; gap: 6px; align-content: start; min-inline-size: 0; }
+.field > label, .field > legend, legend { font: var(--text-subheadline); font-weight: 600; margin-block-end: 6px; }
+.field > label { margin: 0; }
+input[type=text], input[type=password], textarea, select { font: var(--text-body); color: var(--label); inline-size: 100%; min-block-size: var(--hit-target);
+  padding: 10px 12px; border: 0; border-radius: var(--radius-sm); background: var(--fill-tertiary); }
+select option { color: var(--label); background: var(--bg-grouped-secondary); }
+textarea { resize: vertical; min-block-size: 88px; }
+::placeholder { color: var(--label-secondary); opacity: 1; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: var(--hit-target); }
+.switch { appearance: none; flex: none; position: relative; inline-size: 51px; block-size: 31px; margin: 0; border-radius: var(--radius-capsule); background: var(--fill);
+  transition: background-color 440ms; }
+.switch::before { content: ""; position: absolute; inset: -7px 0; }
+.switch::after { content: ""; position: absolute; inset: 2px auto auto 2px; inline-size: 27px; block-size: 27px; border-radius: 50%; background: var(--control-knob);
+  box-shadow: 0 3px 8px rgb(0 0 0 / .15); transition: transform 418ms var(--ease-snappy); }
+.switch:checked { background: var(--green); }
+.switch:checked::after { transform: translateX(20px); }
+
+.empty { display: grid; gap: 4px; padding: 16px; border-radius: var(--radius-sm); background: var(--fill-tertiary); }
+.empty strong { font: var(--text-headline); }
+.problem { font: var(--text-footnote); color: var(--red-text); overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.shot-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.member { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: var(--radius-sm); background: var(--bg-grouped-tertiary); }
+.member .picture { block-size: 96px; }
+
+.output { min-inline-size: 0; }
+.output pre { margin: 0; padding: 12px; max-block-size: 60vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--radius-sm);
+  background: var(--fill-tertiary); font: 400 .8125rem/1.5 var(--font-mono); }
+.connect { max-inline-size: 460px; margin: 10vh auto 0; padding: 0 var(--margin); }
+.connect h1 { font: var(--text-title1); }
+
+@media (min-width: 960px) {
+  main { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); --margin: 24px; }
+  .output { position: sticky; inset-block-start: 84px; align-self: start; }
+  .output pre { max-block-size: calc(100dvh - 290px); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-property: opacity, background-color !important; } }
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--bg-grouped-secondary); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-contrast: more) { .glass { background: var(--bg-grouped-secondary); } .choice, .segments, input, textarea, select { border: 1px solid var(--label-secondary) !important; } }
+</style>
+</head>
+<body>
+
+<!-- Connect -->
+<form class="connect" id="connect" hidden>
+
+  <div class="panel">
+
+    <svg class="logo large" viewBox="0 0 64 64" aria-hidden="true"><path d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg>
+
+    <h1>Connect to Shotloom</h1>
+
+    <div class="field">
+      <label for="key">API key</label>
+      <input type="password" id="key" autocomplete="off" required aria-describedby="key-note key-problem">
+      <p class="note" id="key-note">It is <code>SHOTLOOM_API_KEY</code> in your .env file. This browser tab forgets it when you close the tab.</p>
+      <p class="problem" id="key-problem" role="alert"></p>
+    </div>
+
+    <button class="button prominent">Connect</button>
+
+  </div>
+
+</form>
+<!-- /Connect -->
+
+<div id="studio" hidden>
+
+  <!-- Title bar -->
+  <header class="bar glass">
+    <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg>New Video</h1>
+    <button class="button prominent" id="copy">Copy Prompt</button>
+  </header>
+  <!-- /Title bar -->
+
+  <main>
+
+    <div class="settings">
+
+      <!-- Format and length -->
+      <section class="group" aria-labelledby="format-title">
+        <h2 id="format-title">What are you making?</h2>
+
+        <div class="panel" id="format"></div>
+
+      </section>
+      <!-- /Format and length -->
+
+      <!-- Style -->
+      <section class="group" aria-labelledby="style-title">
+        <h2 id="style-title">Style</h2>
+
+        <div class="panel" id="style"></div>
+
+      </section>
+      <!-- /Style -->
+
+      <!-- Story -->
+      <section class="group" aria-labelledby="story-title">
+        <h2 id="story-title">Story</h2>
+
+        <div class="panel" id="story"></div>
+
+      </section>
+      <!-- /Story -->
+
+      <!-- Characters -->
+      <section class="group" aria-labelledby="characters-title">
+        <h2 id="characters-title">Characters</h2>
+
+        <div class="panel" id="characters"></div>
+
+      </section>
+      <!-- /Characters -->
+
+      <!-- Backgrounds -->
+      <section class="group" aria-labelledby="backgrounds-title">
+        <h2 id="backgrounds-title">Backgrounds</h2>
+
+        <div class="panel" id="backgrounds"></div>
+
+      </section>
+      <!-- /Backgrounds -->
+
+      <!-- Shots -->
+      <section class="group" aria-labelledby="shots-title">
+        <h2 id="shots-title">Shots</h2>
+        <p class="note">Optional. Leave this empty and the agent plans the shots. Add shots to fix how the video starts, or to export JSON and cURL.</p>
+
+        <div id="shots" class="group"></div>
+
+      </section>
+      <!-- /Shots -->
+
+    </div>
+
+    <!-- Export -->
+    <section class="output group" aria-labelledby="output-title">
+      <h2 id="output-title">Export</h2>
+
+      <div class="panel">
+
+        <div id="output-kind"></div>
+
+        <p class="note" id="output-note"></p>
+        <pre id="output-text" tabindex="0" aria-labelledby="output-title"></pre>
+
+        <div class="actions">
+          <button class="button" id="download">Download</button>
+        </div>
+
+      </div>
+
+    </section>
+    <!-- /Export -->
+
+  </main>
+
+</div>
+
+<p class="unseen" id="announcement" role="status"></p>
+
+<script>
+"use strict";
+
+const KEY_STORE = "shotloom-key", DRAFT_STORE = "shotloom-studio-draft";
+const SECONDS_A_SHOT = 3.4;
+const FORMATS = {
+  wide: { name: "Long Video", minutes: [3, 8, 10, 15], usual: 8 },
+  vertical: { name: "Short", minutes: [0.5, 1, 2, 3], usual: 1 },
+  square: { name: "Square Post", minutes: [0.5, 1, 2, 3], usual: 1 },
+  portrait: { name: "Portrait Post", minutes: [0.5, 1, 2, 3], usual: 1 },
+};
+const STYLE_LOOKS = { e_v1: "Hand-drawn, black outlines, flat colours", e_v2: "Glossy 3D, no outlines" };
+const OUTPUTS = {
+  prompt: { name: "Prompt", file: "shotloom-prompt.md", note: "Paste it into Claude or another agent that can run commands. It asks you to approve the script, new art and preview." },
+  json: { name: "JSON", file: "shotloom-video.json", note: "The body of POST /videos. Replace each AUDIO_ID with the id that POST /audio returns." },
+  curl: { name: "cURL", file: "shotloom-video.sh", note: "Run it in a terminal where SHOTLOOM_API_KEY is set. Send the voice first, then fill in the audio ids." },
+};
+
+let options, catalog, checkTimer, removedShot;
+let problems = [];
+const pictures = new Map();
+const draft = {
+  frame: "wide", minutes: 8, style: "", topic: "", language: "Vietnamese", voice: "CIT Voice Studio at http://127.0.0.1:8001", captions: true,
+  lead: "fixed", character: "", original: "", newCharacter: "", others: [], backgrounds: [], mayDraw: true, shots: [], output: "prompt",
+  ...JSON.parse(localStorage.getItem(DRAFT_STORE) || "{}"),
+};
+
+const byId = (id) => document.getElementById(id);
+
+start();
+
+async function start() {
+  byId("connect").addEventListener("submit", connect);
+  byId("copy").addEventListener("click", copyOutput);
+  byId("download").addEventListener("click", downloadOutput);
+  if (!sessionStorage.getItem(KEY_STORE)) return showConnect();
+  await openStudio();
+}
+
+async function connect(event) {
+  event.preventDefault();
+  sessionStorage.setItem(KEY_STORE, byId("key").value.trim());
+  await openStudio();
+}
+
+function showConnect(problem = "") {
+  byId("studio").hidden = true;
+  byId("connect").hidden = false;
+  byId("key-problem").textContent = problem;
+  byId("key").focus();
+}
+
+async function openStudio() {
+  try {
+    [options, catalog] = await Promise.all([readJson("/studio/options"), readJson("/catalog")]);
+  } catch (error) {
+    return showConnect(error.status === 401 ? "That key was not accepted. Copy it again from your .env file." : "Shotloom did not answer. Start it with make dev, then connect again.");
+  }
+  if (!Object.keys(catalog.styles).length) return showConnect("The catalog has no art yet. Add a style to data/catalog, then connect again.");
+  byId("connect").hidden = true;
+  byId("studio").hidden = false;
+  refresh();
+}
+
+async function callService(path, request = {}) {
+  let key;
+  try { key = new Headers({ "X-API-Key": sessionStorage.getItem(KEY_STORE) }); } catch { throw Object.assign(new Error("bad key"), { status: 401 }); }
+  if (request.body) key.set("Content-Type", "application/json");
+  const answer = await fetch(path, { ...request, headers: key });
+  if (!answer.ok && answer.status !== 422) throw Object.assign(new Error(path), { status: answer.status });
+  return answer;
+}
+
+async function readJson(path, request) {
+  return (await callService(path, request)).json();
+}
+
+// ------------------------------------------------------------------ state
+
+function change(changes) {
+  Object.assign(draft, changes);
+  refresh();
+}
+
+/** For typing: only the export follows, so the field keeps its cursor. */
+function note(target, name, value) {
+  target[name] = value;
+  saveDraft();
+  showOutput();
+  checkShotsSoon();
+}
+
+function refresh() {
+  settleChoices();
+  saveDraft();
+
+  const focused = document.activeElement?.id;
+  showFormat();
+  showStyle();
+  showStory();
+  showCharacters();
+  showBackgrounds();
+  showShots();
+  showOutput();
+  if (focused) byId(focused)?.focus({ preventScroll: true });
+  checkShotsSoon();
+}
+
+/** A choice that the new style or format does not have falls back to one it has. */
+function settleChoices() {
+  if (!(draft.frame in options.frames)) draft.frame = "vertical";
+  if (!FORMATS[draft.frame].minutes.includes(draft.minutes)) draft.minutes = FORMATS[draft.frame].usual;
+  if (!(draft.style in catalog.styles)) draft.style = Object.keys(catalog.styles)[0];
+  if (!(draft.character in charactersOfStyle())) draft.character = Object.keys(charactersOfStyle())[0] ?? "";
+  const poses = assets()[draft.character]?.poses ?? {};
+  if (!(draft.original in poses)) draft.original = Object.keys(poses)[0] ?? "";
+}
+
+function saveDraft() {
+  localStorage.setItem(DRAFT_STORE, JSON.stringify(draft));
+}
+
+const assets = () => catalog.styles[draft.style].assets;
+const charactersOfStyle = () => Object.fromEntries(Object.entries(assets()).filter(([, asset]) => asset.kind === "character"));
+const shape = () => options.frames[draft.frame].backdrop;
+const backgrounds = (style = draft.style) => catalog.styles[style][shape() === "wide" ? "wide_backgrounds" : "backgrounds"];
+const chosenBackgrounds = () => draft.backgrounds.filter((name) => name in backgrounds());
+const chosenOthers = () => draft.others.filter((name) => name in assets() && !isLead(name));
+const isLead = (asset) => draft.lead === "fixed" && asset === draft.character;
+const plainName = (name) => name.replaceAll("_", " ");
+const shotCount = () => Math.round(draft.minutes * 60 / SECONDS_A_SHOT);
+const partCount = () => Math.ceil(shotCount() / options.most_shots);
+const lengthName = (minutes) => minutes < 1 ? `${minutes * 60} sec` : `${minutes} min`;
+
+// ------------------------------------------------------------------ settings
+
+function showFormat() {
+  const { minutes } = FORMATS[draft.frame];
+  const parts = partCount() > 1
+    ? ` One render holds ${options.most_shots} shots, so the agent makes ${partCount()} parts and joins them.` : "";
+  byId("format").replaceChildren(
+    choiceGroup("Format", "radio", Object.entries(options.frames).map(([name, frame]) => ({
+      value: name, name: FORMATS[name]?.name ?? name, note: `${frame.width} × ${frame.height}. ${frame.description}`,
+      picture: make("span", { className: "shape" }, make("span", { style: `aspect-ratio: ${frame.width} / ${frame.height}; ${frame.width > frame.height ? "width: 84px" : "height: 64px"}` })),
+    })), [draft.frame], (frame) => change({ frame, minutes: FORMATS[frame].usual })),
+    segmentGroup("Length", minutes.map((value) => ({ value, name: lengthName(value) })), draft.minutes, (value) => change({ minutes: value })),
+    make("p", { className: "note" }, `About ${shotCount()} shots at your usual pace.${parts}`),
+  );
+}
+
+function showStyle() {
+  byId("style").replaceChildren(choiceGroup("Style", "radio", Object.keys(catalog.styles).map((style) => {
+    const [asset, entry] = Object.entries(catalog.styles[style].assets)[0] ?? [];
+    const ready = Object.keys(backgrounds(style)).length;
+    return {
+      value: style, name: style.replace(/^e/, "E"), picture: asset && posePicture(asset, Object.keys(entry.poses)[0], style),
+      note: `${ready} ${shape()} background${ready === 1 ? "" : "s"}. ${STYLE_LOOKS[style] ?? ""}`,
+    };
+  }), [draft.style], (style) => change({ style }), true));
+}
+
+function showStory() {
+  byId("story").replaceChildren(
+    textField("topic", "Topic or script", draft, "topic", { area: true, placeholder: "Why do we wake up before the alarm?" }),
+    make("div", { className: "pair" },
+      textField("language", "Narration language", draft, "language"),
+      textField("voice", "Voice service", draft, "voice")),
+    switchRow("captions", "Captions", "Most people watch shorts muted.", draft.captions, (captions) => change({ captions })),
+  );
+}
+
+function showCharacters() {
+  const fixed = draft.lead === "fixed", known = charactersOfStyle();
+  const parts = [segmentGroup("Main character", [{ value: "fixed", name: "Fixed Character" }, { value: "new", name: "New for This Script" }],
+    draft.lead, (lead) => change({ lead }))];
+
+  if (fixed && draft.character) {
+    parts.push(
+      choiceGroup("Character", "radio", Object.entries(known).map(([name, asset]) => assetChoice(name, asset)), [draft.character],
+        (character) => change({ character, original: "" })),
+      choiceGroup("Original picture", "radio", Object.entries(assets()[draft.character].poses).map(([pose, description]) => (
+        { value: pose, name: plainName(pose), note: description, picture: posePicture(draft.character, pose) })),
+        [draft.original], (original) => change({ original })),
+      make("p", { className: "note" }, "Every new pose is drawn from the original picture, and you compare the two before it is used."));
+  } else if (fixed) {
+    parts.push(emptyState(`No characters in ${draft.style} yet`, "Choose New for This Script, or another style."));
+  } else {
+    parts.push(textField("new-character", "Who is in it?", draft, "newCharacter",
+      { area: true, placeholder: "A tired office worker in a blue shirt. Leave empty to let the agent propose someone." }));
+  }
+
+  const others = Object.entries(assets()).filter(([name]) => !isLead(name));
+  if (others.length) parts.push(choiceGroup("Also use", "checkbox", others.map(([name, asset]) => assetChoice(name, asset)), draft.others,
+    (names) => change({ others: names })));
+  byId("characters").replaceChildren(...parts);
+}
+
+function assetChoice(name, asset) {
+  return { value: name, name: plainName(name), note: asset.description, picture: posePicture(name, Object.keys(asset.poses)[0]) };
+}
+
+function showBackgrounds() {
+  const available = Object.entries(backgrounds());
+  byId("backgrounds").replaceChildren(...[
+    available.length
+      ? choiceGroup(`${shape() === "wide" ? "Wide" : "Tall"} backgrounds`, "checkbox", available.map(([name, description]) => ({
+          value: name, name: plainName(name), note: description, picture: picture(`/catalog/pictures/${draft.style}/backgrounds/${shape()}/${name}`, `picture scene ${shape()}`) })),
+          draft.backgrounds, (names) => change({ backgrounds: names }))
+      : emptyState(`No ${shape()} backgrounds in ${draft.style.replace(/^e/, "E")} yet`, "This style supports them. Keep new drawings on and the agent asks Shotloom to draw them, or choose another style."),
+    available.length > 0 && make("p", { className: "note" }, "Choose none to let the agent use any of them."),
+    switchRow("may-draw", "New Drawings", "Shotloom may draw missing poses and backgrounds: about 13 to 24 minutes each. You approve every one.",
+      draft.mayDraw, (mayDraw) => change({ mayDraw })),
+  ].filter(Boolean));
+}
+
+// ------------------------------------------------------------------ shots
+
+function showShots() {
+  const full = draft.shots.length >= options.most_shots, hasArt = Object.keys(backgrounds()).length > 0;
+  const buttons = make("div", { className: "actions" },
+    make("button", { className: "button", id: "add-shot", disabled: full || !hasArt, onclick: addShot }, "Add Shot"),
+    removedShot && make("button", { className: "button plain", id: "undo-remove", onclick: restoreShot }, "Undo Remove"));
+  const limit = full ? `One request holds ${options.most_shots} shots. Copy this one, then start the next part.`
+    : hasArt ? "" : `Shots need a ${shape()} background, and ${draft.style.replace(/^e/, "E")} has none yet.`;
+  byId("shots").replaceChildren(...draft.shots.map(showShot), buttons, ...(limit ? [make("p", { className: "note" }, limit)] : []));
+  showProblems();
+}
+
+function showShot(shot, number) {
+  const id = `shot-${number}`, { cast: castSize, description } = options.layouts[shot.layout] ?? { cast: shot.cast.length, description: "" };
+  return make("article", { className: "panel", id, ariaLabel: `Shot ${number + 1}` },
+    make("div", { className: "shot-head" },
+      make("h3", {}, `Shot ${number + 1}`),
+      make("div", { className: "actions" },
+        make("button", { className: "button plain", id: `${id}-up`, disabled: number === 0, ariaLabel: `Move Up, shot ${number + 1}`, onclick: () => moveShot(number, -1) }, "Move Up"),
+        make("button", { className: "button plain", id: `${id}-down`, disabled: number === draft.shots.length - 1, ariaLabel: `Move Down, shot ${number + 1}`, onclick: () => moveShot(number, 1) }, "Move Down"),
+        make("button", { className: "button plain destructive", id: `${id}-remove`, ariaLabel: `Remove, shot ${number + 1}`, onclick: () => removeShot(number) }, "Remove"))),
+    textField(`${id}-text`, "Narration, one sentence", shot, "text", { area: true, maxLength: 400, placeholder: "Six in the morning. Your alarm rings." }),
+    make("div", { className: "pair" },
+      menu(`${id}-background`, "Background", Object.keys(backgrounds()), shot.background, (background) => changeShot(shot, { background })),
+      menu(`${id}-layout`, "Layout", Object.keys(options.layouts), shot.layout, (layout) => changeShot(shot, { layout, cast: fitCast(shot.cast, layout) }), description)),
+    ...shot.cast.slice(0, castSize).map((member, slot) => showMember(shot, member, `${id}-cast-${slot}`, slot, castSize)),
+    textField(`${id}-title`, "Title on screen (optional)", shot, "title", { area: true, rows: 2, maxLength: 60, placeholder: "2015" }),
+    make("div", { className: "problem", id: `${id}-problems` }));
+}
+
+function showMember(shot, member, id, slot, castSize) {
+  const poses = Object.keys(assets()[member.asset]?.poses ?? {});
+  const who = castSize === 1 ? "On screen" : slot === 0 ? "Left" : "Right";
+  return make("div", { className: "member" },
+    poses.includes(member.pose) ? posePicture(member.asset, member.pose) : make("span", { className: "picture" }),
+    make("div", { className: "pair" },
+      menu(`${id}-asset`, who, Object.keys(assets()), member.asset, (asset) => changeShot(shot, {}, member, { asset, pose: firstPose(asset), then_pose: "" })),
+      menu(`${id}-pose`, "Pose", poses, member.pose, (pose) => changeShot(shot, {}, member, { pose })),
+      menu(`${id}-action`, "Movement", Object.keys(options.actions), member.action, (action) => changeShot(shot, {}, member, { action }), options.actions[member.action]),
+      menu(`${id}-then`, "Halfway, change to", ["", ...poses], member.then_pose, (then_pose) => changeShot(shot, {}, member, { then_pose }))));
+}
+
+const firstPose = (asset) => Object.keys(assets()[asset].poses)[0];
+
+function newMember(asset = draft.lead === "fixed" && draft.character || Object.keys(assets())[0]) {
+  return { asset, pose: isLead(asset) ? draft.original : firstPose(asset), action: "still", then_pose: "" };
+}
+
+function fitCast(cast, layout) {
+  const props = Object.keys(assets()).filter((name) => assets()[name].kind !== "character");
+  const size = options.layouts[layout].cast;
+  return Array.from({ length: size }, (_, slot) => cast[slot] ?? newMember(slot ? chosenOthers()[0] ?? props[0] : undefined));
+}
+
+function addShot() {
+  const scenes = chosenBackgrounds().length ? chosenBackgrounds() : Object.keys(backgrounds());
+  const background = scenes[draft.shots.length % scenes.length];
+  change({ shots: [...draft.shots, { text: "", background, layout: "solo", cast: Object.keys(assets()).length ? [newMember()] : [], title: "" }] });
+  byId(`shot-${draft.shots.length - 1}-text`).focus();
+}
+
+function changeShot(shot, changes, member = {}, memberChanges = {}) {
+  Object.assign(shot, changes);
+  Object.assign(member, memberChanges);
+  refresh();
+}
+
+function moveShot(number, step) {
+  const shots = [...draft.shots];
+  shots.splice(number + step, 0, ...shots.splice(number, 1));
+  change({ shots });
+  announce(`Shot moved to position ${number + step + 1}`);
+}
+
+function removeShot(number) {
+  removedShot = { number, shot: draft.shots[number] };
+  change({ shots: draft.shots.filter((_, position) => position !== number) });
+  byId("undo-remove").focus();
+  announce(`Shot ${number + 1} removed`);
+}
+
+function restoreShot() {
+  const { number, shot } = removedShot;
+  removedShot = null;
+  change({ shots: draft.shots.toSpliced(number, 0, shot) });
+  byId(`shot-${number}-text`).focus();
+}
+
+/** The service decides what fits on screen; the page only shows its answer. */
+function checkShotsSoon() {
+  clearTimeout(checkTimer);
+  if (!draft.shots.length) { problems = []; return; }
+  checkTimer = setTimeout(async () => {
+    const checked = JSON.stringify(writeSpec());
+    try {
+      const { errors } = await readJson("/studio/check", { method: "POST", body: checked });
+      if (checked === JSON.stringify(writeSpec())) problems = errors;
+    } catch {
+      problems = [{ shot: 0, field: "connection", message: "Shotloom did not answer, so the shots are not checked. Start it with make dev." }];
+    }
+    showProblems();
+  }, 400);
+}
+
+function showProblems() {
+  draft.shots.forEach((_, number) => {
+    const lines = problems.filter((problem) => (problem.shot ?? 0) === number).map((problem) => {
+      const place = problem.field.replace(/^cast\.(\d+)/, (_, slot) => `cast ${Number(slot) + 1}`).replaceAll(/[._]/g, " ");
+      return make("p", {}, `${place[0].toUpperCase()}${place.slice(1)}: ${problem.message}`);
+    });
+    byId(`shot-${number}-problems`)?.replaceChildren(...lines);
+  });
+}
+
+// ------------------------------------------------------------------ export
+
+function showOutput() {
+  const output = OUTPUTS[draft.output];
+  byId("output-kind").replaceChildren(segmentGroup("Export as", Object.entries(OUTPUTS).map(([value, { name }]) => ({ value, name })), draft.output,
+    (value) => change({ output: value }), true));
+  const ready = draft.output === "prompt" || draft.shots.length > 0;
+  byId("output-note").textContent = ready ? output.note : "";
+  byId("output-text").textContent = ready ? writeOutput() : `Add a shot to export ${output.name}.`;
+  byId("copy").textContent = `Copy ${output.name}`;
+  byId("copy").disabled = byId("download").disabled = !ready;
+}
+
+function writeOutput() {
+  return { prompt: writePrompt, json: () => JSON.stringify(writeSpec(), null, 2), curl: writeCurl }[draft.output]();
+}
+
+function writeSpec() {
+  return {
+    spec_version: 1, style: draft.style, quality: "sheet", frame: draft.frame, captions: draft.captions,
+    shots: draft.shots.map((shot, number) => ({
+      text: shot.text, audio_id: `AUDIO_ID_${number + 1}`, background: shot.background, layout: shot.layout,
+      cast: shot.cast.map(({ then_pose, ...member }) => then_pose ? { ...member, then_pose } : member),
+      title: shot.title,
+    })),
+  };
+}
+
+function writeCurl() {
+  const service = location.origin;
+  return [
+    "# 1. Send the recorded voice, one 16-bit PCM wav per shot. Each answer holds an audio_id.",
+    ...draft.shots.map((_, number) => `curl -sS '${service}/audio' -H "X-API-Key: $SHOTLOOM_API_KEY" --data-binary @shot_${number + 1}.wav`),
+    "",
+    "# 2. Put those ids in place of AUDIO_ID_1, AUDIO_ID_2, … and ask for the preview sheets.",
+    "#    When the sheets look right, send it again with \"quality\": \"final\".",
+    `curl -sS '${service}/videos' -H "X-API-Key: $SHOTLOOM_API_KEY" -H 'Content-Type: application/json' --data-binary @- <<'SHOTLOOM_SPEC'`,
+    JSON.stringify(writeSpec(), null, 2),
+    "SHOTLOOM_SPEC",
+    "",
+    "# 3. Ask for the result with the video_id from step 2.",
+    `curl -sS '${service}/videos/VIDEO_ID?wait=60' -H "X-API-Key: $SHOTLOOM_API_KEY"`,
+  ].join("\n");
+}
+
+function writePrompt() {
+  const frame = options.frames[draft.frame];
+  return [
+    `Make a cartoon video of about ${lengthName(draft.minutes)} with Shotloom, an HTTP service at ${location.origin}.`,
+    "",
+    `Before anything else, read ${location.origin}/guide.md and ${location.origin}/catalog. Send the header X-API-Key with every request; the key is in the environment variable SHOTLOOM_API_KEY. Never print it.`,
+    "",
+    "## Video",
+    `- Format: ${FORMATS[draft.frame].name}, \`"frame": "${draft.frame}"\` (${frame.width}x${frame.height})`,
+    `- Style: \`"style": "${draft.style}"\` for every shot and every new drawing`,
+    `- Length: about ${lengthName(draft.minutes)}, so about ${shotCount()} shots of one spoken sentence each`,
+    `- Captions: ${draft.captions ? "on" : "off (`\"captions\": false`)"}`,
+    `- Narration: ${draft.language.trim() || "ask me for the language"}, recorded with ${draft.voice.trim() || "a voice service; ask me which one"}. Use one voice for the whole video.`,
+    "",
+    "## Story",
+    draft.topic.trim() || "Ask me for the topic before you write.",
+    "",
+    "## Characters",
+    ...writeCharacterRules(),
+    ...(chosenOthers().length ? [`- Also use: ${codeList(chosenOthers())}`] : []),
+    "",
+    "## Backgrounds",
+    ...writeBackgroundRules(),
+    "",
+    "## New drawings",
+    draft.mayDraw
+      ? "- Use catalog art first. For what is missing, use POST /art; a drawing takes 13 to 24 minutes, so list everything you need and show me the list first.\n- Show me every drawing. Accept it only after I say yes."
+      : "- Do not draw anything new. Write the story so that the catalog art is enough.",
+    ...(draft.shots.length ? ["", "## Shots I already planned", "Keep these as the start of the video, in this order:", "```json", JSON.stringify(writeSpec().shots.map(({ audio_id, ...shot }) => shot), null, 2), "```"] : []),
+    "",
+    "## Steps",
+    ...writeSteps().map((step, position) => `${position + 1}. ${step}`),
+  ].join("\n");
+}
+
+function writeCharacterRules() {
+  if (draft.lead === "fixed" && draft.character) {
+    const original = `{"asset": "${draft.character}", "pose": "${draft.original}"}`;
+    return [
+      `- The main character is \`${draft.character}\`. Keep the same face, hair, body and clothes in the whole video.`,
+      `- The original picture is the pose \`${draft.original}\`. Put \`${original}\` in \`references\` of every new pose of this character, and show me the new pose beside the original.`,
+      `- Poses that exist: ${codeList(Object.keys(assets()[draft.character].poses))}`,
+    ];
+  }
+  return [
+    `- Create new characters for this script: ${draft.newCharacter.trim() || "propose who they are, and ask me before you draw"}`,
+    "- Draw one full-body standing pose of each character first. After I approve it, put it in `references` of every other pose of that character.",
+  ];
+}
+
+function writeBackgroundRules() {
+  const available = Object.keys(backgrounds()), chosen = chosenBackgrounds();
+  if (!available.length) return [`- \`${draft.style}\` has no ${shape()} backgrounds yet.${draft.mayDraw ? ` Draw them with \`"shape": "${shape()}"\`.` : " Tell me to allow new drawings or to choose another style."}`];
+  return [
+    `- Use ${chosen.length ? `only these, plus new ones I approve: ${codeList(chosen)}` : `any of these: ${codeList(available)}`}`,
+    "- Change the background, layout or pose between neighbouring shots, and do not stay in one place for more than about 20 seconds.",
+  ];
+}
+
+function writeSteps() {
+  const parts = partCount();
+  return [
+    "Write the script, one sentence per shot, with the background, layout, cast, pose and action of each shot. Show it to me and wait for my approval.",
+    ...(draft.mayDraw ? ["Draw the missing art and get my approval for each picture."] : []),
+    "Record one 16-bit PCM wav per shot and send each to POST /audio.",
+    parts > 1
+      ? `One request holds at most ${options.most_shots} shots. Split the video into ${parts} or more parts at scene changes, all with the same style, frame and captions.`
+      : `Put all shots in one request; it holds at most ${options.most_shots}.`,
+    `Ask for \`"quality": "sheet"\`${parts > 1 ? " for every part" : ""}, look at every sheet, fix what is wrong, then show me the sheets and wait for my approval.`,
+    `Ask for \`"quality": "final"\`${parts > 1 ? " for every part" : ""} and download the result.`,
+    ...(parts > 1 ? ["Join the parts in order without encoding again: `ffmpeg -f concat -safe 0 -i parts.txt -c copy video.mp4`, where parts.txt has one line `file 'part_1.mp4'` per part."] : []),
+    "Tell me where the mp4 is, how long it is, and the loudness in `checks`.",
+  ];
+}
+
+const codeList = (names) => names.map((name) => `\`${name}\``).join(", ");
+
+async function copyOutput() {
+  const button = byId("copy");
+  try {
+    await navigator.clipboard.writeText(writeOutput());
+    button.textContent = "Copied";
+    announce(`${OUTPUTS[draft.output].name} copied`);
+  } catch {
+    getSelection().selectAllChildren(byId("output-text"));
+    button.textContent = "Press Ctrl+C";
+    announce("The browser blocked copying. The text is selected; copy it with the keyboard.");
+  }
+  setTimeout(() => { button.textContent = `Copy ${OUTPUTS[draft.output].name}`; }, 2000);
+}
+
+function downloadOutput() {
+  const link = make("a", { href: URL.createObjectURL(new Blob([writeOutput() + "\n"], { type: "text/plain" })), download: OUTPUTS[draft.output].file });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function announce(message) {
+  byId("announcement").textContent = message;
+}
+
+// ------------------------------------------------------------------ controls
+
+/** Text always goes in as text, never as HTML: names and descriptions come from the catalog. */
+function make(tag, properties = {}, ...children) {
+  const element = Object.assign(document.createElement(tag), properties);
+  element.append(...children.filter(Boolean));
+  return element;
+}
+
+const idOf = (...words) => words.join("-").toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
+
+function choiceGroup(label, type, choices, chosen, choose, quietLabel = false) {
+  const group = make("fieldset", {}, make("legend", { className: quietLabel || label === "Format" ? "unseen" : "" }, label));
+  const grid = make("div", { className: "choices" });
+  for (const choice of choices) {
+    const input = make("input", { type, name: idOf(label), id: idOf(label, choice.value), value: choice.value, checked: chosen.includes(choice.value) });
+    input.onchange = () => choose(type === "radio" ? choice.value
+      : input.checked ? [...chosen, choice.value] : chosen.filter((name) => name !== choice.value));
+    grid.append(make("label", { className: "choice" }, choice.picture, make("span", { className: "name" }, choice.name),
+      choice.note && make("span", { className: "note", title: choice.note }, choice.note), input));
+  }
+  group.append(grid);
+  return group;
+}
+
+function segmentGroup(label, segments, chosen, choose, quietLabel = false) {
+  const track = make("div", { className: "segments" });
+  track.style.setProperty("--count", segments.length);
+  track.style.setProperty("--index", Math.max(segments.findIndex(({ value }) => value === chosen), 0));
+  for (const { value, name } of segments) {
+    track.append(make("label", { className: "segment" }, name,
+      make("input", { type: "radio", name: idOf(label), id: idOf(label, value), checked: value === chosen, onchange: () => choose(value) })));
+  }
+  return make("fieldset", {}, make("legend", { className: quietLabel ? "unseen" : "" }, label), track);
+}
+
+function textField(id, label, target, name, { area = false, ...properties } = {}) {
+  const input = make(area ? "textarea" : "input", { id, value: target[name], ...(area ? {} : { type: "text" }), ...properties });
+  input.oninput = () => note(target, name, input.value);
+  return make("div", { className: "field" }, make("label", { htmlFor: id }, label), input);
+}
+
+function menu(id, label, names, chosen, choose, hint = "") {
+  const select = make("select", { id, onchange: () => choose(select.value) },
+    ...names.map((name) => make("option", { value: name }, plainName(name) || "No change")),
+    !names.includes(chosen) && make("option", { value: chosen, disabled: true }, `${plainName(chosen)} (not available)`));
+  select.value = chosen;
+  return make("div", { className: "field" }, make("label", { htmlFor: id }, label), select, hint && make("p", { className: "note" }, hint));
+}
+
+function switchRow(id, label, hint, on, choose) {
+  const input = make("input", { type: "checkbox", className: "switch", id, checked: on, onchange: () => choose(input.checked) });
+  input.setAttribute("role", "switch");
+  return make("div", { className: "switch-row" }, make("label", { htmlFor: id }, label, make("span", { className: "note", style: "display: block" }, hint)), input);
+}
+
+function emptyState(title, nextStep) {
+  return make("div", { className: "empty" }, make("strong", {}, title), make("span", { className: "note" }, nextStep));
+}
+
+function posePicture(asset, pose, style = draft.style) {
+  return picture(`/catalog/pictures/${style}/poses/${asset}/${pose}`, "picture");
+}
+
+/** Pictures need the key header, which an <img> cannot send, so they are fetched once and kept for this visit. */
+function picture(path, className) {
+  const image = make("img", { className, alt: "" });
+  if (!pictures.has(path)) {
+    pictures.set(path, callService(path).then((answer) => answer.blob()).then((blob) => URL.createObjectURL(blob)));
+  }
+  pictures.get(path).then((url) => { image.src = url; }, () => pictures.delete(path));
+  return image;
+}
+</script>
+</body>
+</html>

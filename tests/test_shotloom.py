@@ -1,6 +1,7 @@
 import io
 import json
 import queue
+import shutil
 import subprocess
 
 import pytest
@@ -130,6 +131,34 @@ def test_every_path_but_health_needs_the_api_key():
         assert client.get("/catalog", headers={"X-API-Key": API_KEY}).status_code == 200
 
 
+def test_the_studio_page_is_open_but_what_it_shows_needs_the_key(catalog):
+    with TestClient(app) as client:
+        assert "Shotloom Studio" in client.get("/studio").text
+        for path in ("/studio/options", "/catalog/pictures/e_v1/poses/hero/default"):
+            assert client.get(path).status_code == 401
+
+
+def test_the_studio_reads_choices_and_pictures(catalog):
+    with TestClient(app, headers={"X-API-Key": API_KEY}) as client:
+        options = client.get("/studio/options").json()
+        assert (list(options["frames"]), list(options["actions"])) == (list(stage.FRAMES), list(stage.ACTIONS))
+        assert options["layouts"]["duo"]["cast"] == 2
+
+        pictures = "/catalog/pictures/e_v1"
+        assert client.get(f"{pictures}/poses/hero/default").headers["content-type"] == "image/png"
+        assert client.get(f"{pictures}/backgrounds/wide/hall").status_code == 200
+        for missing in ("poses/hero/flying", "poses/..%2F..%2Fcatalog/default", "backgrounds/wide/room", "backgrounds/tall/hall"):
+            assert client.get(f"{pictures}/{missing}").status_code == 404, missing
+
+
+def test_a_draft_is_checked_before_its_voice_is_recorded(catalog):
+    with TestClient(app, headers={"X-API-Key": API_KEY}) as client:
+        assert client.post("/studio/check", json=make_spec("AUDIO_ID_1")).json() == {"errors": []}
+
+        [too_wide] = client.post("/studio/check", json=make_spec("AUDIO_ID_1", cast=[{"asset": "hero", "pose": "lying"}], layout="closeup")).json()["errors"]
+        assert (too_wide["shot"], too_wide["field"]) == (0, "cast.0")
+
+
 def test_agent_guide_names_every_layout_and_action_the_code_has():
     with TestClient(app, headers={"X-API-Key": API_KEY}) as client:
         index, guide = client.get("/llms.txt").text, client.get("/guide.md").text
@@ -206,6 +235,25 @@ def test_a_drawing_becomes_usable_once_it_is_accepted(catalog, drawing):
         audio_id = client.post("/audio", content=make_wav()).json()["audio_id"]
         spec = make_spec(audio_id, background="room", cast=[{"asset": "guest", "pose": "waving"}])
         assert submit_and_wait(client, {**spec, "frame": "wide"})["status"] == "ready"
+
+
+def test_e_v2_takes_wide_backgrounds_like_e_v1(catalog, drawing):
+    shutil.copytree(storage.catalog_folder() / "e_v1" / "poses", storage.catalog_folder() / "e_v2" / "poses")
+    room = {"kind": "background", "style": "e_v2", "name": "room", "shape": "wide", "description": "The same room."}
+
+    with TestClient(app, headers={"X-API-Key": API_KEY}) as client:
+        assert client.get("/catalog").json()["styles"]["e_v2"]["wide_backgrounds"] == {}
+        art_id = client.post("/art", json=room).json()["art_id"]
+        assert client.get(f"/art/{art_id}", params={"wait": 60}).json()["status"] == "ready"
+        assert client.post(f"/art/{art_id}/accept").json()["accepted"]
+        assert list(client.get("/catalog").json()["styles"]["e_v2"]["wide_backgrounds"]) == ["room"]
+
+        audio_id = client.post("/audio", content=make_wav()).json()["audio_id"]
+        film = submit_and_wait(client, {**make_spec(audio_id), "style": "e_v2", "frame": "wide", "quality": "final"})
+        assert film["status"] == "ready", film["error"]
+
+    stream = probe_video(storage.job_folder(film["video_id"]) / "video.mp4")
+    assert (stream["width"], stream["height"]) == (1920, 1080)
 
 
 def test_art_requests_that_cannot_be_drawn_are_refused(catalog, drawing):

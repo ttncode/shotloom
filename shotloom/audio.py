@@ -1,5 +1,6 @@
 """Narration audio: accepts one recorded clip per shot, joins the clips, and masters the result for phones."""
 import hashlib
+import io
 import json
 import math
 import subprocess
@@ -76,6 +77,17 @@ def list_warnings(seconds: float, samples: np.ndarray) -> list[str]:
         (int((np.abs(samples.astype(np.int32)) >= FULL_SCALE).sum()) > CLIPPED_SAMPLES_ALLOWED, "clipped: the recording is distorted"),
     ]
     return [warning for found, warning in checks if found]
+
+
+def make_silent_clip() -> bytes:
+    """One second of silence, for checking a shot whose narration is not recorded yet."""
+    file = io.BytesIO()
+    with wave.open(file, "wb") as clip:
+        clip.setnchannels(1)
+        clip.setsampwidth(SAMPLE_BYTES)
+        clip.setframerate(OUTPUT_SAMPLE_RATE)
+        clip.writeframes(bytes(OUTPUT_SAMPLE_RATE * SAMPLE_BYTES))
+    return file.getvalue()
 
 
 def shot_seconds(audio_id: str) -> float:

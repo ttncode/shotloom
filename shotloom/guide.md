@@ -8,7 +8,7 @@ Send the header `X-API-Key: <your key>` with every request, downloads included. 
 
 ## Call order
 
-1. `GET /catalog` — learn which art exists. Do this before every script; the art changes (`catalog_version` in the answer changes with it).
+1. `GET /catalog` — learn which art exists. To see a picture: `GET /catalog/pictures/{style}/poses/{asset}/{pose}` or `GET /catalog/pictures/{style}/backgrounds/{tall or wide}/{name}`. Do this before every script; the art changes (`catalog_version` in the answer changes with it).
 2. Write the script as shots: one sentence of narration per shot. If it needs art the catalog lacks, have it [drawn](#missing-art) and accept it before step 5.
 3. Record one wav per shot with your voice service.
 4. `POST /audio` once per wav. Keep each `audio_id`.

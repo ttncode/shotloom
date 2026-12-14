@@ -1,4 +1,9 @@
-# Shotloom
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/logo-full-dark.svg">
+    <img src="assets/logo/logo-full.svg" alt="Shotloom" width="320">
+  </picture>
+</h1>
 
 Shotloom is a small HTTP service that turns a shot list and recorded narration into a captioned cartoon video: vertical for shorts, or wide, square or portrait. A script-writing agent names characters, poses and backgrounds from a catalog of approved art, and has Shotloom draw what is missing; Shotloom places them, moves the camera, times the captions to the voice and returns an mp4. It runs on one CPU, with no GPU and no paid API.
 
@@ -58,11 +63,26 @@ uv run python examples/submit_video.py film.json out/ final    # the mp4
 
 [`examples/submit_video.py`](examples/submit_video.py) is the whole caller flow in one short script and uses only the standard library.
 
+## Studio
+
+`http://127.0.0.1:8300/studio` is a page for choosing a video's options by looking at them: format and length, style, a fixed character and its original picture or new characters, backgrounds and, if you like, the shots. It shows the art that is in the catalog now and says at once when a shot would be refused.
+
+Copy or download the choices as:
+
+| Export | Use |
+|---|---|
+| Prompt | Paste it into an agent, which writes the script, records the voice and makes the film, and asks for your approval on the way |
+| JSON | The body of `POST /videos`, with a placeholder for each `audio_id` |
+| cURL | The same request as shell commands |
+
+The page itself opens without a key and holds no data. It asks for the key, keeps it in that browser tab only, and never writes it into an export.
+
 ## API
 
 | Request | Answer |
 |---|---|
 | `GET /catalog` | The art that exists right now: styles, assets with poses, backgrounds, `catalog_version` |
+| `GET /catalog/pictures/{style}/poses/{asset}/{pose}`, `GET /catalog/pictures/{style}/backgrounds/{tall or wide}/{name}` | One catalog picture (PNG) |
 | `POST /audio` (body: one 16-bit PCM wav) | `audio_id`, `seconds`, `warnings` |
 | `POST /videos` (body: a spec) | `202 {"video_id"}` or `422 {"errors": [...]}` |
 | `GET /videos/{id}?wait=60` | `status`, `progress`, `seconds`, `video_url`, `sheet_urls`, `checks`, `error` |
@@ -239,14 +259,14 @@ Settings come from environment variables. `make dev` and the systemd unit read t
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SHOTLOOM_API_KEY` | none, required | Key every request must send as `X-API-Key`; only `/health` is open |
+| `SHOTLOOM_API_KEY` | none, required | Key every request must send as `X-API-Key`; only `/health` and the empty `/studio` page are open |
 | `SHOTLOOM_DATA` | `./data` | Catalog, uploaded audio and jobs |
 | `SHOTLOOM_DRAWING` | `drawing` in the data folder | The image model and its program |
 | `SHOTLOOM_PORT` | `8300` | Port on `127.0.0.1` |
 | `SHOTLOOM_FONT` | Noto Sans Bold | Font for captions and titles |
 | `SHOTLOOM_KEEP_DAYS` | `7` | Days before finished jobs and audio clips are deleted |
 
-- **One key.** Every request except `/health` needs the header `X-API-Key`. The service binds to `127.0.0.1`; to reach it from another machine, put a tunnel such as `ngrok http 8300` in front of it, which serves it over HTTPS. Never send the key over plain HTTP.
+- **One key.** Every request except `/health` and the `/studio` page needs the header `X-API-Key`. The service binds to `127.0.0.1`; to reach it from another machine, put a tunnel such as `ngrok http 8300` in front of it, which serves it over HTTPS. Never send the key over plain HTTP.
 - **One job at a time.** Videos and drawings share a queue; a video goes before waiting drawings, but not before one that has started. A job holds `data/machine.lock`; run other heavy work on the same machine under `flock data/machine.lock <command>` to take turns with it.
 - **Restarts are safe.** Each job is a folder with a `job.json`. On start-up, queued jobs wait again and an interrupted render starts over. A job interrupted twice is marked `failed` with `interrupted twice`.
 - **Start on boot.** [`deploy/shotloom.service`](deploy/shotloom.service) is an example systemd user unit.
@@ -265,8 +285,10 @@ shotloom/art.py       drawing new art and adding it to the catalog
 shotloom/nearness.py  depth maps for backgrounds, run as its own program
 shotloom/jobs.py      the queue and restart recovery
 shotloom/storage.py   every path in one place
+shotloom/studio.html  the page served at /studio
 shotloom/guide.md     the agent guide served at /guide.md
 shotloom/llms.txt     the agent index served at /llms.txt
+assets/logo/          the logo files and brand-showcase.html, which shows how to use them
 ```
 
 ## Known limits

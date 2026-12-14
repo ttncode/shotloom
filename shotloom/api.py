@@ -12,9 +12,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
 
-from shotloom import art, audio, jobs, storage
+from shotloom import art, audio, jobs, stage, storage
 from shotloom.catalog import TALL, WIDE, Catalog, load_catalog
-from shotloom.spec import VideoSpec, describe_error, find_art_errors, find_spec_errors
+from shotloom.spec import MOST_SHOTS, VideoSpec, describe_error, find_art_errors, find_spec_errors
 
 LARGEST_AUDIO_BYTES = 20 * 1024 * 1024
 LONGEST_WAIT_SECONDS = 120
@@ -69,7 +69,8 @@ class ArtAnswer(BaseModel):
 
 
 API_KEY_VARIABLE = "SHOTLOOM_API_KEY"
-OPEN_PATHS = ("/health",)
+# The studio page holds no data: it asks for the key and then reads everything through the protected paths.
+OPEN_PATHS = ("/health", "/studio")
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
@@ -133,6 +134,48 @@ def describe_style(catalog: Catalog, style: str) -> dict:
 
 def describe_backgrounds(catalog: Catalog, style: str, backdrop: str) -> dict[str, str]:
     return {name: catalog.backdrop_entry(name, backdrop).get("description", "") for name in catalog.backgrounds(style, backdrop)}
+
+
+@app.get("/catalog/pictures/{style}/poses/{asset}/{pose}", response_class=FileResponse, responses={200: {"content": {"image/png": {}}}})
+def show_pose(style: str, asset: str, pose: str) -> FileResponse:
+    catalog = load_catalog()
+    if style not in catalog.styles() or pose not in catalog.assets(style).get(asset, []):
+        raise HTTPException(404, "not in the catalog")
+    return FileResponse(catalog.pose_path(style, asset, pose), media_type="image/png")
+
+
+@app.get("/catalog/pictures/{style}/backgrounds/{shape}/{name}", response_class=FileResponse, responses={200: {"content": {"image/png": {}}}})
+def show_background(style: str, shape: Literal["tall", "wide"], name: str) -> FileResponse:
+    catalog = load_catalog()
+    if style not in catalog.styles() or name not in catalog.backgrounds(style, shape):
+        raise HTTPException(404, "not in the catalog")
+    return FileResponse(catalog.background_path(style, name, shape), media_type="image/png")
+
+
+@app.get("/studio", include_in_schema=False)
+def open_studio() -> FileResponse:
+    """The page on which a person picks options and copies them as a prompt or a request."""
+    return FileResponse(PACKAGE_FOLDER / "studio.html", media_type="text/html; charset=utf-8")
+
+
+@app.get("/studio/options", include_in_schema=False)
+def read_studio_options() -> dict:
+    """The choices that are fixed in the code, so the page never keeps its own copy of them."""
+    return {
+        "most_shots": MOST_SHOTS,
+        "frames": {name: {"description": frame.description, "width": frame.width, "height": frame.height, "backdrop": frame.backdrop}
+                   for name, frame in stage.FRAMES.items()},
+        "layouts": {name: {"description": layout.description, "cast": len(layout.slots)} for name, layout in stage.LAYOUTS.items()},
+        "actions": {name: description for name, (description, _) in stage.ACTIONS.items()},
+    }
+
+
+@app.post("/studio/check", include_in_schema=False)
+def check_draft(spec: VideoSpec) -> dict:
+    """What POST /videos would refuse once the voice is recorded; until then a silent clip stands in for every sentence."""
+    silence = audio.store_audio(audio.make_silent_clip()).audio_id
+    shots = [shot.model_copy(update={"audio_id": silence}) for shot in spec.shots]
+    return {"errors": jsonable_encoder(find_spec_errors(spec.model_copy(update={"shots": shots}), load_catalog()))}
 
 
 @app.post("/audio", response_model=AudioAnswer, openapi_extra=WAV_BODY)

@@ -26,13 +26,14 @@ POSE_SIZES = {("hero", "default"): (300, 600), ("hero", "lying"): (900, 300), ("
 
 
 @pytest.fixture(autouse=True)
-def api_key(monkeypatch) -> None:
+def own_service(tmp_path, monkeypatch) -> None:
+    """Every test has its own data folder: starting the service on the real one would run the jobs that wait there."""
     monkeypatch.setenv("SHOTLOOM_API_KEY", API_KEY)
+    monkeypatch.setenv("SHOTLOOM_DATA", str(tmp_path))
 
 
 @pytest.fixture
-def catalog(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("SHOTLOOM_DATA", str(tmp_path))
+def catalog(tmp_path) -> None:
     folder = tmp_path / "catalog"
     (folder / "e_v1" / "backgrounds").mkdir(parents=True)
     (folder / "catalog.json").write_text(json.dumps(MANIFEST))
