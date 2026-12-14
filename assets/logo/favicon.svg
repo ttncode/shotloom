@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="Shotloom">
+  <style>.ink { fill: #17130F } .thread { fill: #E85D0C } @media (prefers-color-scheme: dark) { .ink { fill: #FAF6F0 } .thread { fill: #FF7A2B } }</style>
+  <g transform="translate(-.45,.15) scale(.25)">
+    <path class="ink" d="M11.00,8.00 A6.0,6.0 0 0 1 23.00,8.00 L23.00,37.50 L11.00,44.41 Z M60.00,29.80 A6.0,6.0 0 0 1 54.00,40.20 L26.50,24.35 L26.50,10.50 Z"/>
+    <path class="thread" d="M15.00,60.00 A6.0,6.0 0 0 1 9.00,49.60 L36.16,33.95 L48.17,40.88 Z"/>
+  </g>
+</svg>

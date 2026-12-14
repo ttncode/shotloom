@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shotloom Brand Identity</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap">
+<style>
+body { margin: 0; background: #FAFAFA; color: #17130F; font: 400 17px/1.55 Outfit, system-ui, sans-serif; }
+header { background: #14110E; color: #FAF6F0; text-align: center; padding: 72px 24px; }
+header svg { inline-size: 160px; }
+header p { margin: 0; }
+h1 { font-size: 64px; line-height: 1.1; letter-spacing: -.02em; margin: 12px 0; }
+h2 { font-size: 30px; letter-spacing: -.01em; margin: 0 0 20px; }
+section, footer { max-inline-size: 1100px; margin: auto; padding: 56px 24px 0; }
+footer { padding-block: 56px; color: #5C544B; }
+.concept, .variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 24px; }
+.concept svg { inline-size: 100%; max-block-size: 360px; }
+.concept p { margin: 0 0 14px; max-inline-size: 60ch; }
+figure { margin: 0; padding: 20px; border-radius: 16px; display: grid; gap: 16px; align-content: space-between; min-block-size: 240px; transition: transform 200ms; }
+figure:hover { transform: translateY(-3px); }
+figure img { block-size: 110px; max-inline-size: 100%; margin: auto; }
+figure.wide img { block-size: auto; inline-size: 340px; }
+figure.small img { block-size: 64px; }
+figure p { margin: 0; font-size: 15px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+figcaption { font-weight: 700; }
+.light { background: #FFFFFF; box-shadow: 0 1px 3px rgb(23 19 15 / .12); }
+.dark { background: #14110E; color: #FAF6F0; }
+ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+li { display: grid; align-content: start; }
+li b { padding: 64px 14px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgb(23 19 15 / .15); margin-block-end: 8px; }
+.specimen { font-size: 56px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; margin: 0 0 12px; }
+pre { background: #14110E; color: #FAF6F0; padding: 20px; border-radius: 12px; overflow-x: auto; font-size: 15px; }
+code, pre { font-family: ui-monospace, monospace; }
+pre i { color: #FF7A2B; font-style: normal; }
+@media (prefers-reduced-motion: reduce) { figure { transition: none; } }
+</style>
+</head>
+<body>
+
+<!-- Hero -->
+<header>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#FAF6F0" d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path fill="#FF7A2B" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg>
+  <h1>Shotloom</h1>
+  <p>Brand Identity. Shots and narration, woven into video.</p>
+</header>
+<!-- /Hero -->
+
+<!-- Design concept -->
+<section>
+
+  <h2>Design concept</h2>
+
+  <div class="concept">
+
+    <svg viewBox="-6 -8 104 80" role="img" aria-label="The symbol with labels: shots and narration are the dark threads, the film is the orange thread, and a gap marks each crossing">
+      <path fill="#17130F" d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path fill="#E85D0C" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/>
+      <g fill="none" stroke="#5C544B" stroke-width=".4"><path d="M23 4H40"/><path d="M50 27L60 18"/><path d="M36 46L52 58"/></g>
+      <g font-size="4" fill="#17130F"><text x="41" y="5.3">Shots</text><text x="61" y="18.5">Narration</text><text x="53" y="60">The finished film</text></g>
+    </svg>
+
+    <div>
+      <p><strong>Shape.</strong> Three threads pass over and under each other, as on a loom. Together they point right, like a play button.</p>
+      <p><strong>Colour.</strong> Ink comes from the black outlines of the E_v1 cartoon art, and orange from its savanna. Only one thread is orange.</p>
+      <p><strong>Lettering.</strong> Outfit Bold has the same even stroke and round turns as the threads. In the logo files the letters are outlines, so no font is needed.</p>
+    </div>
+
+  </div>
+
+</section>
+<!-- /Design concept -->
+
+<!-- Logo files -->
+<section>
+
+  <h2>Logo files</h2>
+
+  <div class="variants">
+
+    <figure class="light wide">
+
+      <figcaption>Full logo</figcaption>
+
+      <img src="logo-full.svg" alt="">
+      <p>First choice on light backgrounds <code>logo-full.svg</code></p>
+
+    </figure>
+
+    <figure class="dark wide">
+
+      <figcaption>Full logo, dark</figcaption>
+
+      <img src="logo-full-dark.svg" alt="">
+      <p>First choice on dark backgrounds <code>logo-full-dark.svg</code></p>
+
+    </figure>
+
+    <figure class="light">
+
+      <figcaption>Symbol</figcaption>
+
+      <img src="logo-mark.svg" alt="">
+      <p>When the name is already nearby <code>logo-mark.svg</code></p>
+
+    </figure>
+
+    <figure class="light">
+
+      <figcaption>App icon</figcaption>
+
+      <img src="logo-icon.svg" alt="">
+      <p>Channel pictures and app tiles <code>logo-icon.svg</code></p>
+
+    </figure>
+
+    <figure class="light wide">
+
+      <figcaption>Name only</figcaption>
+
+      <img src="logo-wordmark.svg" alt="">
+      <p>Where the symbol is too much <code>logo-wordmark.svg</code></p>
+
+    </figure>
+
+    <figure class="light small">
+
+      <figcaption>Tab icon</figcaption>
+
+      <img src="favicon.svg" alt="">
+      <p>Thicker threads for 16 px; follows light and dark <code>favicon.svg</code></p>
+
+    </figure>
+
+    <figure class="dark wide">
+
+      <figcaption>White</figcaption>
+
+      <img src="logo-white.svg" alt="">
+      <p>One-colour printing on dark <code>logo-white.svg</code></p>
+
+    </figure>
+
+    <figure class="light wide">
+
+      <figcaption>Black</figcaption>
+
+      <img src="logo-black.svg" alt="">
+      <p>One-colour printing on light <code>logo-black.svg</code></p>
+
+    </figure>
+
+  </div>
+
+</section>
+<!-- /Logo files -->
+
+<!-- Colours -->
+<section>
+
+  <h2>Colours</h2>
+
+  <ul>
+
+    <li>
+      <b style="background:#17130F;color:#fff">#17130F</b>
+      <strong>Ink</strong>
+      <span>Threads and name on light</span>
+    </li>
+
+    <li>
+      <b style="background:#E85D0C;color:#17130F">#E85D0C</b>
+      <strong>Orange</strong>
+      <span>The one orange thread, on light</span>
+    </li>
+
+    <li>
+      <b style="background:#14110E;color:#fff">#14110E</b>
+      <strong>Night</strong>
+      <span>Dark background</span>
+    </li>
+
+    <li>
+      <b style="background:#FAF6F0;color:#17130F">#FAF6F0</b>
+      <strong>Cream</strong>
+      <span>Threads and name on dark</span>
+    </li>
+
+    <li>
+      <b style="background:#FF7A2B;color:#17130F">#FF7A2B</b>
+      <strong>Bright Orange</strong>
+      <span>The orange thread, on dark</span>
+    </li>
+
+    <li>
+      <b style="background:#FAFAFA;color:#17130F">#FAFAFA</b>
+      <strong>Paper</strong>
+      <span>Light background</span>
+    </li>
+
+  </ul>
+
+</section>
+<!-- /Colours -->
+
+<!-- Typography -->
+<section>
+
+  <h2>Typography</h2>
+
+  <p class="specimen">Outfit Bold for headings</p>
+  <p>Outfit Regular for body text. It is free under the SIL Open Font License. It lacks many Vietnamese letters, so set Vietnamese text in the system font instead:</p>
+  <p lang="vi" style="font-family: system-ui, sans-serif">Sáu giờ sáng, chuông báo thức reo.</p>
+
+</section>
+<!-- /Typography -->
+
+<!-- Developer reference -->
+<section>
+
+  <h2>Developer reference</h2>
+
+  <pre>// tailwind.config.js
+colors: {
+  brand: {
+    primary: <i>'#17130F'</i>,
+    accent: <i>'#E85D0C'</i>,
+    accentOnDark: <i>'#FF7A2B'</i>,
+    dark: <i>'#14110E'</i>,
+    cream: <i>'#FAF6F0'</i>,
+    light: <i>'#FAFAFA'</i>,
+  },
+}</pre>
+
+  <pre>assets/logo/
+  logo-full.svg        Full logo
+  logo-full-dark.svg   Full logo, dark
+  logo-mark.svg        Symbol
+  logo-icon.svg        App icon
+  logo-wordmark.svg    Name only
+  favicon.svg          Tab icon
+  logo-white.svg       White
+  logo-black.svg       Black</pre>
+
+</section>
+<!-- /Developer reference -->
+
+<footer>Shotloom Brand Identity</footer>
+
+</body>
+</html>
