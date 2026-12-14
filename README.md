@@ -65,7 +65,7 @@ uv run python examples/submit_video.py film.json out/ final    # the mp4
 
 ## Studio
 
-`http://127.0.0.1:8300/studio` is a page for choosing a video's options by looking at them: format and length, style, a fixed character and its original picture or new characters, backgrounds and, if you like, the shots. It shows the art that is in the catalog now and says at once when a shot would be refused.
+`http://127.0.0.1:8300/studio` is a page for choosing a video's options by looking at them: format and length, style, a fixed character and its original picture or new characters, backgrounds and, if you like, the shots. It shows the art that is in the catalog now and says at once when a shot would be refused. It follows your system's light or dark theme unless you pick one in the title bar.
 
 Copy or download the choices as:
 

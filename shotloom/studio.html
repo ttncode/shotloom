@@ -66,6 +66,16 @@ h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; border: 0; min-inline-s
 .glass { background: var(--material-tint); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
   border-block-end: .5px solid var(--separator); }
 .bar h1 { display: flex; align-items: center; gap: 8px; font: var(--text-headline); }
+.button.icon { flex: none; display: grid; place-items: center; inline-size: var(--hit-target); padding: 0; margin-inline-start: auto; color: var(--label); }
+.symbol { inline-size: 22px; block-size: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu { position: fixed; inset: auto; inline-size: 200px; margin: 0; padding: 6px; border: 0; border-radius: 22px; color: var(--label); background: var(--material-tint);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: 0 0 0 .5px var(--separator), 0 8px 32px rgb(0 0 0 / .18); }
+.menu-item { position: relative; display: grid; grid-template-columns: 22px 1fr 22px; align-items: center; gap: 8px; min-block-size: var(--hit-target); padding: 0 10px; border-radius: 16px; }
+.menu-item:hover { background: var(--fill-tertiary); }
+.menu-item:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; }
+.menu-item input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; }
+.menu-item:not(:has(:checked)) .check { visibility: hidden; }
+@media (max-width: 460px) { .bar h1 span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
 .logo { inline-size: 28px; block-size: 28px; fill: var(--logo-ink); }
 .logo.large { inline-size: 56px; block-size: 56px; }
 .logo .thread { fill: var(--logo-thread); }
@@ -118,6 +128,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; max-inli
 .field > label { margin: 0; }
 input[type=text], input[type=password], textarea, select { font: var(--text-body); color: var(--label); inline-size: 100%; min-block-size: var(--hit-target);
   padding: 10px 12px; border: 0; border-radius: var(--radius-sm); background: var(--fill-tertiary); }
+select { appearance: none; padding-inline-end: 36px; text-overflow: ellipsis; background-repeat: no-repeat; background-position: right 12px center; background-size: 12px 18px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 18' fill='none' stroke='%237C7C82' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5l4-4 4 4M2 11.5l4 4 4-4'/%3E%3C/svg%3E"); }
 select option { color: var(--label); background: var(--bg-grouped-secondary); }
 textarea { resize: vertical; min-block-size: 88px; }
 ::placeholder { color: var(--label-secondary); opacity: 1; }
@@ -151,11 +163,18 @@ textarea { resize: vertical; min-block-size: 88px; }
   .output pre { max-block-size: calc(100dvh - 290px); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-property: opacity, background-color !important; } }
-@media (prefers-reduced-transparency: reduce) { .glass { background: var(--bg-grouped-secondary); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-@media (prefers-contrast: more) { .glass { background: var(--bg-grouped-secondary); } .choice, .segments, input, textarea, select { border: 1px solid var(--label-secondary) !important; } }
+@media (prefers-reduced-transparency: reduce) { .glass, .menu { background: var(--bg-grouped-secondary); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-contrast: more) { .glass, .menu { background: var(--bg-grouped-secondary); } .choice, .segments, input, textarea, select { border: 1px solid var(--label-secondary) !important; } }
 </style>
 </head>
 <body>
+
+<svg hidden>
+  <symbol id="symbol-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></symbol>
+  <symbol id="symbol-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="symbol-dark" viewBox="0 0 24 24"><path d="M20 14.2A8.5 8.5 0 0 1 9.8 4 8.5 8.5 0 1 0 20 14.2z"/></symbol>
+  <symbol id="symbol-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</svg>
 
 <!-- Connect -->
 <form class="connect" id="connect" hidden>
@@ -184,10 +203,20 @@ textarea { resize: vertical; min-block-size: 88px; }
 
   <!-- Title bar -->
   <header class="bar glass">
-    <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg>New Video</h1>
+    <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg><span>New Video</span></h1>
+    <button class="button icon" id="theme" popovertarget="theme-menu"><svg class="symbol" aria-hidden="true"><use/></svg></button>
     <button class="button prominent" id="copy">Copy Prompt</button>
   </header>
   <!-- /Title bar -->
+
+  <!-- Theme menu -->
+  <fieldset class="menu" id="theme-menu" popover>
+    <legend class="unseen">Theme</legend>
+    <label class="menu-item"><input type="radio" name="theme" value="light dark"><svg class="symbol check" aria-hidden="true"><use href="#symbol-check"/></svg>Auto<svg class="symbol" aria-hidden="true"><use href="#symbol-auto"/></svg></label>
+    <label class="menu-item"><input type="radio" name="theme" value="light"><svg class="symbol check" aria-hidden="true"><use href="#symbol-check"/></svg>Light<svg class="symbol" aria-hidden="true"><use href="#symbol-light"/></svg></label>
+    <label class="menu-item"><input type="radio" name="theme" value="dark"><svg class="symbol check" aria-hidden="true"><use href="#symbol-check"/></svg>Dark<svg class="symbol" aria-hidden="true"><use href="#symbol-dark"/></svg></label>
+  </fieldset>
+  <!-- /Theme menu -->
 
   <main>
 
@@ -279,7 +308,7 @@ textarea { resize: vertical; min-block-size: 88px; }
 <script>
 "use strict";
 
-const KEY_STORE = "shotloom-key", DRAFT_STORE = "shotloom-studio-draft";
+const KEY_STORE = "shotloom-key", DRAFT_STORE = "shotloom-studio-draft", THEME_STORE = "shotloom-theme";
 const SECONDS_A_SHOT = 3.4;
 const FORMATS = {
   wide: { name: "Long Video", minutes: [3, 8, 10, 15], usual: 8 },
@@ -308,11 +337,44 @@ const byId = (id) => document.getElementById(id);
 start();
 
 async function start() {
+  showTheme(localStorage.getItem(THEME_STORE) || "light dark");
+  byId("theme-menu").addEventListener("beforetoggle", placeThemeMenu);
+  byId("theme-menu").addEventListener("toggle", focusChosenTheme);
+  byId("theme-menu").addEventListener("change", chooseTheme);
+  byId("theme-menu").addEventListener("click", closeThemeMenu);
   byId("connect").addEventListener("submit", connect);
   byId("copy").addEventListener("click", copyOutput);
   byId("download").addEventListener("click", downloadOutput);
   if (!sessionStorage.getItem(KEY_STORE)) return showConnect();
   await openStudio();
+}
+
+function placeThemeMenu() {
+  const button = byId("theme").getBoundingClientRect(), menu = byId("theme-menu").style;
+  menu.top = `${button.bottom + 8}px`;
+  menu.left = `${Math.min(button.left, document.documentElement.clientWidth - 216)}px`;
+}
+
+function focusChosenTheme({ newState }) {
+  if (newState === "open") byId("theme-menu").querySelector(":checked").focus();
+}
+
+function chooseTheme({ target }) {
+  localStorage.setItem(THEME_STORE, target.value);
+  showTheme(target.value);
+}
+
+/** Arrow keys also click a radio, with detail 0; closing then would stop a keyboard user at the first step. */
+function closeThemeMenu({ target, detail }) {
+  if (target.matches("input") && detail > 0) byId("theme-menu").hidePopover();
+}
+
+function showTheme(theme) {
+  const name = { "light dark": "Auto", light: "Light", dark: "Dark" }[theme];
+  document.documentElement.style.colorScheme = theme;
+  byId("theme-menu").querySelector(`[value="${theme}"]`).checked = true;
+  byId("theme").ariaLabel = `Theme: ${name}`;
+  byId("theme").querySelector("use").setAttribute("href", `#symbol-${name.toLowerCase()}`);
 }
 
 async function connect(event) {
