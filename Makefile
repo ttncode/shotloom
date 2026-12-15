@@ -5,6 +5,8 @@ SHELL := bash
 MAKEFLAGS += --warn-undefined-variables --no-builtin-rules
 
 UV ?= uv
+NGROK ?= ngrok
+NGROK_URL ?= thorough-sawfish-urgently.ngrok-free.app
 # Backgrounds that need a depth map, e.g. make nearness BACKGROUNDS="data/catalog/e_v1/backgrounds/*.png"
 BACKGROUNDS ?= data/catalog/*/backgrounds/*.png
 
@@ -35,6 +37,10 @@ setup-catalog: ## Also install the depth model tools (torch) for new backgrounds
 .PHONY: dev
 dev: ## Start the service on http://127.0.0.1:8300, with the settings in .env
 	$(UV) run $(if $(wildcard .env),--env-file .env) python -m shotloom
+
+.PHONY: tunnel
+tunnel: ## Give the running service a public HTTPS address, NGROK_URL, through ngrok
+	$(UV) run $(if $(wildcard .env),--env-file .env) sh -c 'exec $(NGROK) http "$${SHOTLOOM_PORT:-8300}" --url=$(NGROK_URL)'
 
 .PHONY: key
 key: ## Print a new random API key

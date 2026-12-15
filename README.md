@@ -266,7 +266,7 @@ Settings come from environment variables. `make dev` and the systemd unit read t
 | `SHOTLOOM_FONT` | Noto Sans Bold | Font for captions and titles |
 | `SHOTLOOM_KEEP_DAYS` | `7` | Days before finished jobs and audio clips are deleted |
 
-- **One key.** Every request except `/health` and the `/studio` page needs the header `X-API-Key`. The service binds to `127.0.0.1`; to reach it from another machine, put a tunnel such as `ngrok http 8300` in front of it, which serves it over HTTPS. Never send the key over plain HTTP.
+- **One key.** Every request except `/health` and the `/studio` page needs the header `X-API-Key`. The service binds to `127.0.0.1`; to reach it from another machine, run `make tunnel` while the service is up, which serves it over HTTPS through [ngrok](https://ngrok.com/) (installed and signed in with your authtoken) at the fixed `NGROK_URL` in the `Makefile`; for your own domain, run `make tunnel NGROK_URL=<domain>`. Never send the key over plain HTTP.
 - **One job at a time.** Videos and drawings share a queue; a video goes before waiting drawings, but not before one that has started. A job holds `data/machine.lock`; run other heavy work on the same machine under `flock data/machine.lock <command>` to take turns with it.
 - **Restarts are safe.** Each job is a folder with a `job.json`. On start-up, queued jobs wait again and an interrupted render starts over. A job interrupted twice is marked `failed` with `interrupted twice`.
 - **Start on boot.** [`deploy/shotloom.service`](deploy/shotloom.service) is an example systemd user unit.
