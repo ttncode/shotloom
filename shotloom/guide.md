@@ -216,7 +216,8 @@ Repair every listed error, then submit again.
 ```
 
 - `status`: `queued`, `rendering`, `ready` or `failed`. Keep asking while it is `queued` or `rendering`.
-- `failed`: read `error`. Submitting the same spec again retries it. `interrupted twice` means the machine restarted during the render two times; retry once, then report it.
+- `queued` with an `error`: the first attempt failed and Shotloom is trying again by itself; keep asking.
+- `failed`: read `error`. Submitting the same spec again retries it. `interrupted twice` means the service crashed during the render two times; retry once, then report it.
 - `video_url` is `null` for `sheet` quality. `sheet_urls` is filled for both qualities once `ready`; each is a JPEG.
 - While `queued` or `rendering`: `seconds` is `null`, `sheet_urls` is `[]`, `checks` is `{}`.
 - `checks` (filled for final only, `{}` for sheet): loudness should be near -16 LUFS and the true peak at or below -1.5 dBTP.

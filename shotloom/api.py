@@ -55,6 +55,18 @@ class VideoAnswer(BaseModel):
     error: str | None
 
 
+class JobSummary(BaseModel):
+    job_id: str
+    kind: Literal["video", "art"]
+    title: str
+    status: Literal["queued", "rendering", "ready", "failed"]
+    progress: float | None
+    accepted: bool | None
+    created: float
+    started: float | None
+    error: str | None
+
+
 class ArtAccepted(BaseModel):
     art_id: str
 
@@ -69,8 +81,8 @@ class ArtAnswer(BaseModel):
 
 
 API_KEY_VARIABLE = "SHOTLOOM_API_KEY"
-# The studio page holds no data: it asks for the key and then reads everything through the protected paths.
-OPEN_PATHS = ("/health", "/studio")
+# The pages hold no data: they ask for the key and then read everything through the protected paths.
+OPEN_PATHS = ("/", "/health", "/studio")
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
@@ -89,9 +101,16 @@ async def lifespan(app: FastAPI):
         raise RuntimeError(f"set {API_KEY_VARIABLE} before starting Shotloom")
     jobs.start_worker()
     yield
+    jobs.release_running_job()
 
 
 app = FastAPI(title="Shotloom", lifespan=lifespan, dependencies=[Depends(require_api_key)])
+
+
+@app.get("/", include_in_schema=False)
+def open_home() -> FileResponse:
+    """The start page for people: links to the studio, and shows the catalog and the background jobs."""
+    return FileResponse(PACKAGE_FOLDER / "home.html", media_type="text/html; charset=utf-8")
 
 
 @app.get("/health")
@@ -204,6 +223,23 @@ def submit_video(spec: VideoSpec):
     if errors:
         return JSONResponse({"errors": jsonable_encoder(errors)}, status_code=422)
     return {"video_id": jobs.submit_video(spec, catalog)}
+
+
+@app.get("/jobs", response_model=list[JobSummary])
+def list_jobs() -> list[dict]:
+    """Every video and drawing still on disk: the one being made, then the waiting ones in their order, then the newest finished."""
+    return jobs.list_jobs()
+
+
+@app.post("/jobs/{job_id}/retry", status_code=202, response_model=JobSummary)
+def retry_job(job_id: str) -> dict:
+    """Puts a failed video or drawing back at the end of the line."""
+    if not storage.SAFE_NAME.fullmatch(job_id) or jobs.read_job(job_id) is None:
+        raise HTTPException(404, "unknown job")
+    job = jobs.retry_job(job_id)
+    if job is None:
+        raise HTTPException(409, "only a failed job can be retried")
+    return jobs.summarize_job(job)
 
 
 @app.post("/art", status_code=202, response_model=ArtAccepted, responses={422: {"model": SpecRefused}})

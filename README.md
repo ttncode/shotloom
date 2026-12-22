@@ -63,6 +63,10 @@ uv run python examples/submit_video.py film.json out/ final    # the mp4
 
 [`examples/submit_video.py`](examples/submit_video.py) is the whole caller flow in one short script and uses only the standard library.
 
+## Start page
+
+`http://127.0.0.1:8300/` links to the studio and has two views: `/#catalog` shows every picture in the catalog, and `/#jobs` lists the videos and drawings being made, failed, waiting and finished, refreshes every 5 seconds, and has a Retry button on every failed job. Like the studio, it opens without a key and asks for it before it shows anything.
+
 ## Studio
 
 `http://127.0.0.1:8300/studio` is a page for choosing a video's options by looking at them: format and length, style, a fixed character and its original picture or new characters, backgrounds and, if you like, the shots. It shows the art that is in the catalog now and says at once when a shot would be refused. It follows your system's light or dark theme unless you pick one in the title bar.
@@ -90,6 +94,8 @@ The page itself opens without a key and holds no data. It asks for the key, keep
 | `POST /art` (body: a description of one picture) | `202 {"art_id"}`, `422 {"errors": [...]}`, or `503` when drawing is not set up |
 | `GET /art/{id}?wait=60`, `GET /art/{id}/picture` | `status`, `accepted`, `picture_url`, `warnings`, `error`; the PNG |
 | `POST /art/{id}/accept` | Adds the drawing to the catalog |
+| `GET /jobs` | Every video and drawing still on disk: `job_id`, `kind`, `title`, `status`, `progress` (videos), `accepted` (drawings), `created`, `started`, `error` |
+| `POST /jobs/{id}/retry` | `202` and the job, back at the end of the line; `409` if it is not failed |
 | `GET /health` | `{"status": "ok"}` |
 
 ### How an agent learns the API
@@ -266,9 +272,10 @@ Settings come from environment variables. `make dev` and the systemd unit read t
 | `SHOTLOOM_FONT` | Noto Sans Bold | Font for captions and titles |
 | `SHOTLOOM_KEEP_DAYS` | `7` | Days before finished jobs and audio clips are deleted |
 
-- **One key.** Every request except `/health` and the `/studio` page needs the header `X-API-Key`. The service binds to `127.0.0.1`; to reach it from another machine, run `make tunnel` while the service is up, which serves it over HTTPS through [ngrok](https://ngrok.com/) (installed and signed in with your authtoken) at the fixed `NGROK_URL` in the `Makefile`; for your own domain, run `make tunnel NGROK_URL=<domain>`. Never send the key over plain HTTP.
+- **One key.** Every request except `/health` and the pages `/` and `/studio` needs the header `X-API-Key`. The service binds to `127.0.0.1`; to reach it from another machine, run `make tunnel` while the service is up, which serves it over HTTPS through [ngrok](https://ngrok.com/) (installed and signed in with your authtoken) at the fixed `NGROK_URL` in the `Makefile`; for your own domain, run `make tunnel NGROK_URL=<domain>`. Never send the key over plain HTTP.
 - **One job at a time.** Videos and drawings share a queue; a video goes before waiting drawings, but not before one that has started. A job holds `data/machine.lock`; run other heavy work on the same machine under `flock data/machine.lock <command>` to take turns with it.
-- **Restarts are safe.** Each job is a folder with a `job.json`. On start-up, queued jobs wait again and an interrupted render starts over. A job interrupted twice is marked `failed` with `interrupted twice`.
+- **Restarts are safe.** Each job is a folder with a `job.json`. On start-up, queued jobs wait again and an interrupted render starts over. Stopping the service normally does not count against the job; one that was running at two crashes is marked `failed` with `interrupted twice`.
+- **Failures are retried once.** A job that fails goes back to the end of the line and keeps its `error` while it waits; the second failure marks it `failed`. A failure that would repeat, such as a changed catalog, is not retried.
 - **Start on boot.** [`deploy/shotloom.service`](deploy/shotloom.service) is an example systemd user unit.
 
 ## Project layout
@@ -285,6 +292,7 @@ shotloom/art.py       drawing new art and adding it to the catalog
 shotloom/nearness.py  depth maps for backgrounds, run as its own program
 shotloom/jobs.py      the queue and restart recovery
 shotloom/storage.py   every path in one place
+shotloom/home.html    the start page, with the catalog and jobs views
 shotloom/studio.html  the page served at /studio
 shotloom/guide.md     the agent guide served at /guide.md
 shotloom/llms.txt     the agent index served at /llms.txt

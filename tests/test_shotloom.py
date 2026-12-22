@@ -123,6 +123,61 @@ def test_restart_requeues_an_interrupted_job_once_then_fails_it(catalog):
                                        "error": "interrupted twice"}
 
 
+def write_drawing_job(job_id: str, **details) -> None:
+    jobs.write_job({"video_id": job_id, "kind": "art", "status": "queued", "attempts": 0, "created": 1.0, "accepted": False,
+                    "request": make_pose(), **details})
+
+
+@pytest.fixture
+def empty_queue(monkeypatch) -> None:
+    monkeypatch.setattr(jobs, "_waiting_jobs", queue.PriorityQueue())
+
+
+def test_a_failed_job_runs_once_more_unless_it_can_never_succeed(empty_queue, monkeypatch):
+    def fail_with(error: Exception) -> dict:
+        def draw(*_):
+            raise error
+        monkeypatch.setattr(art, "draw_art", draw)
+        jobs.run_job("drawing")
+        return jobs.read_job("drawing")
+
+    monkeypatch.setattr(jobs, "load_catalog", lambda: None)
+    write_drawing_job("drawing")
+    first = fail_with(RuntimeError("out of memory"))
+    assert (first["status"], first["error"], jobs.take_next()) == ("queued", "out of memory", "drawing")
+    assert fail_with(RuntimeError("out of memory"))["status"] == "failed"
+
+    write_drawing_job("drawing")
+    assert fail_with(art.CannotSucceed("nothing stands out"))["status"] == "failed"
+    assert jobs._waiting_jobs.empty()
+
+
+def test_a_normal_stop_does_not_count_as_an_attempt():
+    write_drawing_job("drawing", status="rendering", attempts=2)
+
+    jobs.release_running_job()
+
+    assert (jobs.read_job("drawing")["status"], jobs.read_job("drawing")["attempts"]) == ("queued", 1)
+
+
+def test_a_failed_job_can_be_retried_by_hand(catalog, monkeypatch):
+    with TestClient(app, headers={"X-API-Key": API_KEY}) as client:
+        enqueued = []
+        monkeypatch.setattr(jobs, "enqueue", lambda job_id, kind: enqueued.append(job_id))
+        write_drawing_job("drawing", status="failed", attempts=2, error="interrupted twice")
+        jobs.write_job({"video_id": "film", "status": "failed", "attempts": 1, "created": 1.0, "catalog_version": "old", "spec": make_spec("clip")})
+
+        retried = client.post("/jobs/drawing/retry")
+        assert (retried.status_code, retried.json()["status"], retried.json()["error"]) == (202, "queued", None)
+        assert client.post("/jobs/drawing/retry").status_code == 409
+        assert client.post("/jobs/nothing/retry").status_code == 404
+        assert client.post("/jobs/film/retry").status_code == 202
+
+    assert enqueued == ["drawing", "film"]
+    assert jobs.read_job("drawing")["attempts"] == 0
+    assert jobs.read_job("film")["catalog_version"] == load_catalog().version
+
+
 def test_every_path_but_health_needs_the_api_key():
     with TestClient(app) as client:
         assert client.get("/health").status_code == 200
@@ -136,6 +191,30 @@ def test_the_studio_page_is_open_but_what_it_shows_needs_the_key(catalog):
         assert "Shotloom Studio" in client.get("/studio").text
         for path in ("/studio/options", "/catalog/pictures/e_v1/poses/hero/default"):
             assert client.get(path).status_code == 401
+
+
+def test_the_start_page_is_open_but_the_job_list_needs_the_key():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        assert all(link in page for link in ('href="#catalog"', 'href="#jobs"', 'href="/studio"'))
+        assert client.get("/jobs").status_code == 401
+
+
+def test_jobs_are_listed_in_the_order_they_run_then_newest_finished():
+    drawing = {"kind": "art", "attempts": 0, "accepted": False, "request": make_pose()}
+    film = {"attempts": 0, "spec": make_spec("clip")}
+    with TestClient(app, headers={"X-API-Key": API_KEY}) as client:
+        assert client.get("/jobs").json() == []
+
+        # Written after the start, so the worker never takes them.
+        for job_id, status, created, details in (("old", "ready", 1, drawing), ("new", "failed", 2, film), ("waiting_drawing", "queued", 3, drawing),
+                                                 ("waiting_film", "queued", 4, film), ("running", "rendering", 5, drawing)):
+            jobs.write_job({"video_id": job_id, "status": status, "created": created, **details})
+        listed = client.get("/jobs").json()
+
+    assert [job["job_id"] for job in listed] == ["running", "waiting_film", "waiting_drawing", "new", "old"]
+    assert (listed[0]["title"], listed[0]["progress"], listed[0]["accepted"]) == ("guest: waving", None, False)
+    assert (listed[1]["kind"], listed[1]["title"], listed[1]["progress"]) == ("video", "Sáu giờ sáng. Chuông báo thức reo.", 0)
 
 
 def test_the_studio_reads_choices_and_pictures(catalog):

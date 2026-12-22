@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Shotloom</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' role='img' aria-label='Shotloom'%3E%3Cstyle%3E.ink { fill: %2317130F } .thread { fill: %23E85D0C } @media (prefers-color-scheme: dark) { .ink { fill: %23FAF6F0 } .thread { fill: %23FF7A2B } }%3C/style%3E%3Cg transform='translate(-.45,.15) scale(.25)'%3E%3Cpath class='ink' d='M11.00,8.00 A6.0,6.0 0 0 1 23.00,8.00 L23.00,37.50 L11.00,44.41 Z M60.00,29.80 A6.0,6.0 0 0 1 54.00,40.20 L26.50,24.35 L26.50,10.50 Z'/%3E%3Cpath class='thread' d='M15.00,60.00 A6.0,6.0 0 0 1 9.00,49.60 L36.16,33.95 L48.17,40.88 Z'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#0055B3, #5CB8FF);
+  --accent-fill: #1E6EF4;
+  --logo-ink: light-dark(#17130F, #FAF6F0);
+  --logo-thread: light-dark(#E85D0C, #FF7A2B);
+  --red-text: light-dark(#D70015, #FF6165);
+  --label: light-dark(#000000, #FFFFFF);
+  --label-secondary: light-dark(rgb(60 60 67 / .78), rgb(235 235 245 / .68));
+  --fill: light-dark(rgb(118 118 128 / .12), rgb(118 118 128 / .24));
+  --ground: light-dark(#F2F2F7, #000000);
+  --panel: light-dark(#FFFFFF, #1C1C1E);
+  --separator: light-dark(rgb(60 60 67 / .29), rgb(84 84 88 / .60));
+  --picture-ground: light-dark(#E5E5EA, #D1D1D6);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--label); font: 400 1.0625rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.125rem; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--accent-fill); outline-offset: 2px; }
+a { color: var(--accent); }
+.bar { position: sticky; inset-block-start: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 16px; background: var(--panel); border-block-end: 1px solid var(--separator); }
+.bar h1 { font-size: 1.0625rem; margin-inline-end: auto; }
+.bar h1 a { display: flex; align-items: center; gap: 8px; min-block-size: 44px; color: var(--label); text-decoration: none; }
+.bar nav { display: flex; }
+.bar nav a { display: grid; place-items: center; min-block-size: 44px; padding: 0 12px; border-radius: 22px; text-decoration: none; }
+.bar nav a[aria-current] { background: var(--fill); font-weight: 600; }
+.logo { inline-size: 28px; block-size: 28px; fill: var(--logo-ink); }
+.logo .thread { fill: var(--logo-thread); }
+main { display: grid; gap: 24px; max-inline-size: 1280px; margin: 0 auto; padding: 24px 16px 48px; }
+section { display: grid; gap: 16px; min-inline-size: 0; }
+.panel { display: grid; gap: 8px; padding: 16px; border-radius: 16px; background: var(--panel); }
+.note { font-size: .875rem; color: var(--label-secondary); overflow-wrap: anywhere; }
+.problem { font-size: .875rem; color: var(--red-text); overflow-wrap: anywhere; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 16px; }
+.cards a { color: inherit; text-decoration: none; }
+.cards strong { color: var(--accent); }
+.pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); gap: 12px; }
+.pictures figure { display: grid; gap: 6px; align-content: start; margin: 0; }
+.pictures img { inline-size: 100%; block-size: 160px; object-fit: contain; border-radius: 8px; background: var(--picture-ground); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter { border-radius: 22px; padding: 0 16px; background: var(--panel); color: var(--label); font-weight: 400; }
+.filter span { color: var(--label-secondary); }
+.filter[aria-pressed=true], .filter[aria-pressed=true] span { background: var(--accent-fill); color: #FFFFFF; }
+.notice:empty { display: none; }
+#job-groups { display: grid; gap: 24px; min-inline-size: 0; }
+.job-group { gap: 8px; }
+.jobs { list-style: none; border-radius: 16px; background: var(--panel); overflow: hidden; }
+.job { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+.job + .job { border-block-start: 1px solid var(--separator); }
+.job-text { flex: 1; min-inline-size: 0; }
+.job-text strong { display: block; overflow-wrap: anywhere; }
+.job-text strong::first-letter { text-transform: uppercase; }
+.thumbnail { flex: none; inline-size: 48px; block-size: 48px; object-fit: contain; border-radius: 8px; background: var(--picture-ground); }
+span.thumbnail { display: none; }
+.badge { flex: none; font-size: .875rem; color: var(--label-secondary); }
+.badge.rendering { color: var(--accent); font-weight: 600; }
+.quiet { flex: none; justify-self: start; background: var(--fill); color: var(--accent); padding: 0 16px; }
+button:disabled { opacity: .4; }
+progress { inline-size: 100%; accent-color: var(--accent-fill); }
+.connect { max-inline-size: 460px; inline-size: 100%; margin: 10vh auto 0; }
+input, button { font: inherit; min-block-size: 44px; border: 0; border-radius: 10px; padding: 0 12px; }
+input { color: var(--label); background: var(--fill); }
+button { color: #FFFFFF; background: var(--accent-fill); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- Title bar -->
+<header class="bar">
+
+  <h1><a href="#"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg>Shotloom</a></h1>
+
+  <nav aria-label="Pages">
+    <a href="#catalog">Catalog</a>
+    <a href="#jobs">Jobs</a>
+    <a href="/studio">Studio</a>
+  </nav>
+
+</header>
+<!-- /Title bar -->
+
+<main>
+
+  <!-- Start -->
+  <section id="home" hidden>
+
+    <h2>Where to?</h2>
+
+    <div class="cards">
+      <a class="panel" href="#catalog"><strong>Catalog</strong><span class="note">Every character, prop and background a video can use.</span></a>
+      <a class="panel" href="#jobs"><strong>Background Jobs</strong><span class="note">Videos and drawings being made, waiting and finished.</span></a>
+      <a class="panel" href="/studio"><strong>Studio</strong><span class="note">Choose the options for a new video and export them.</span></a>
+    </div>
+
+  </section>
+  <!-- /Start -->
+
+  <!-- Connect -->
+  <form class="panel connect" id="connect" hidden>
+
+    <h2>Connect to Shotloom</h2>
+
+    <label for="key">API key</label>
+    <input type="password" id="key" autocomplete="off" required aria-describedby="key-note key-problem">
+    <p class="note" id="key-note">It is <code>SHOTLOOM_API_KEY</code> in your .env file. This browser tab forgets it when you close the tab.</p>
+    <p class="problem" id="key-problem" role="alert"></p>
+
+    <button>Connect</button>
+
+  </form>
+  <!-- /Connect -->
+
+  <!-- Catalog -->
+  <section id="catalog" hidden></section>
+  <!-- /Catalog -->
+
+  <!-- Background jobs -->
+  <section id="jobs" hidden>
+
+    <h2>Background Jobs</h2>
+
+    <div class="filters" id="job-filters" role="group" aria-label="Show"></div>
+
+    <p class="notice" id="job-notice" role="status"></p>
+
+    <div id="job-groups"></div>
+
+  </section>
+  <!-- /Background jobs -->
+
+</main>
+
+<script>
+"use strict";
+
+// The studio keeps the key and the theme under the same names, so connecting once in a tab opens both pages.
+const KEY_STORE = "shotloom-key", THEME_STORE = "shotloom-theme";
+const REFRESH_MILLISECONDS = 5000;
+const MOST_ROWS = 10;
+const JOB_GROUPS = [
+  { id: "running", title: "In progress", has: ({ status }) => status === "rendering" },
+  { id: "failed", title: "Failed", has: ({ status }) => status === "failed" },
+  { id: "waiting", title: "Waiting", has: ({ status }) => status === "queued" },
+  { id: "review", title: "Ready to review", has: ({ status, accepted }) => status === "ready" && accepted === false },
+  { id: "done", title: "Done", has: ({ status, accepted }) => status === "ready" && accepted !== false },
+];
+const VIEWS = { "#catalog": showCatalog, "#jobs": showJobs };
+
+const byId = (id) => document.getElementById(id);
+const plainName = (name) => name.replaceAll("_", " ");
+const pictureLoader = new IntersectionObserver(loadVisiblePictures, { rootMargin: "300px" });
+const thumbnails = new Map();
+let shownCatalog, shownJobs, jobFilter = "all";
+
+document.documentElement.style.colorScheme = localStorage.getItem(THEME_STORE) || "light dark";
+byId("connect").addEventListener("submit", connect);
+addEventListener("hashchange", openView);
+setInterval(refreshJobs, REFRESH_MILLISECONDS);
+openView();
+
+async function openView() {
+  const view = location.hash in VIEWS ? location.hash : "";
+  for (const link of document.querySelectorAll("nav a")) link.ariaCurrent = link.getAttribute("href") === view ? "page" : null;
+  if (!view) return reveal("home");
+  if (!sessionStorage.getItem(KEY_STORE)) return showConnect();
+
+  try {
+    await VIEWS[view]();
+    if (location.hash === view) reveal(view.slice(1));
+  } catch (error) {
+    if (location.hash === view) showConnect(error.status === 401 ? "That key was not accepted. Copy it again from your .env file." : "Shotloom did not answer. Start it with make dev, then connect again.");
+  }
+}
+
+function reveal(id) {
+  for (const part of document.querySelectorAll("main > *")) part.hidden = part.id !== id;
+  scrollTo(0, 0);
+}
+
+function showConnect(problem = "") {
+  reveal("connect");
+  byId("key-problem").textContent = problem;
+  byId("key").focus();
+}
+
+function connect(event) {
+  event.preventDefault();
+  sessionStorage.setItem(KEY_STORE, byId("key").value.trim());
+  openView();
+}
+
+async function callService(path, method = "GET") {
+  let headers;
+  try { headers = new Headers({ "X-API-Key": sessionStorage.getItem(KEY_STORE) }); } catch { throw Object.assign(new Error("bad key"), { status: 401 }); }
+  const answer = await fetch(path, { method, headers });
+  if (!answer.ok) throw Object.assign(new Error(path), { status: answer.status });
+  return answer;
+}
+
+// ------------------------------------------------------------------ catalog
+
+async function showCatalog() {
+  const { catalog_version: version, styles } = await (await callService("/catalog")).json();
+  if (version === shownCatalog) return;
+  shownCatalog = version;
+
+  byId("catalog").replaceChildren(make("h2", {}, "Catalog"), ...Object.entries(styles).flatMap(([style, art]) => showStyle(style, art)));
+  if (!Object.keys(styles).length) byId("catalog").append(make("p", {}, "The catalog has no art yet."));
+}
+
+function showStyle(style, art) {
+  const folder = `/catalog/pictures/${style}`;
+  const assets = Object.entries(art.assets).map(([asset, { description, poses }]) => showPictures(`${style} – ${plainName(asset)}`, description,
+    Object.entries(poses).map(([pose, note]) => showPicture(`${folder}/poses/${asset}/${pose}`, pose, note))));
+  const backgrounds = [["tall", art.backgrounds], ["wide", art.wide_backgrounds]].filter(([, names]) => Object.keys(names).length)
+    .map(([shape, names]) => showPictures(`${style} – ${shape} backgrounds`, "",
+      Object.entries(names).map(([name, note]) => showPicture(`${folder}/backgrounds/${shape}/${name}`, name, note))));
+  return [...assets, ...backgrounds];
+}
+
+function showPictures(title, description, pictures) {
+  return make("div", { className: "panel" }, make("h3", {}, title), make("p", { className: "note" }, description),
+    make("div", { className: "pictures" }, ...pictures));
+}
+
+function showPicture(path, name, note) {
+  const image = make("img", { alt: note || plainName(name) });
+  image.dataset.path = path;
+  pictureLoader.observe(image);
+  return make("figure", { title: note }, image, make("figcaption", { className: "note" }, plainName(name)));
+}
+
+/** An <img> cannot send the key itself, so each picture is fetched, and only once it is scrolled near. */
+function loadVisiblePictures(entries) {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue;
+    pictureLoader.unobserve(target);
+    callService(target.dataset.path).then((answer) => answer.blob())
+      .then((picture) => { target.src = URL.createObjectURL(picture); }, () => pictureLoader.observe(target));
+  }
+}
+
+// ------------------------------------------------------------------ jobs
+
+async function showJobs() {
+  const answer = await (await callService("/jobs")).text();
+  // The minute is part of it because the page says how long the current job has been running.
+  const state = `${answer} ${jobFilter} ${Math.floor(Date.now() / 60000)}`;
+  if (state === shownJobs) return;
+  shownJobs = state;
+
+  const jobs = JSON.parse(answer), focused = document.activeElement?.id;
+  const groups = JOB_GROUPS.map((group) => ({ ...group, jobs: jobs.filter(group.has) }));
+  byId("job-filters").replaceChildren(showFilter("all", "All", jobs.length), ...groups.map(({ id, title, jobs }) => showFilter(id, title, jobs.length)));
+  byId("job-groups").replaceChildren(...groups.filter(({ id, jobs }) => jobFilter === "all" ? jobs.length : jobFilter === id).map(showJobGroup));
+  if (!jobs.length) byId("job-groups").append(make("p", { className: "panel" }, "No jobs yet. Videos and drawings that are sent to Shotloom show up here."));
+  if (focused) byId(focused)?.focus({ preventScroll: true });
+}
+
+/** A missed refresh keeps the last list on screen; the next one tries again. */
+function refreshJobs() {
+  if (!byId("jobs").hidden && !document.hidden) showJobs().catch(() => {});
+}
+
+function showFilter(id, title, count) {
+  return make("button", { id: `filter-${id}`, className: "filter", ariaPressed: String(jobFilter === id), onclick: () => filterJobs(id) }, `${title} `, make("span", {}, count));
+}
+
+function filterJobs(id) {
+  jobFilter = id;
+  byId("job-notice").textContent = "";
+  refreshJobs();
+}
+
+function showJobGroup({ id, title, jobs }) {
+  const shown = jobFilter === "all" ? jobs.slice(0, MOST_ROWS) : jobs;
+  return make("section", { className: "job-group" },
+    make("h3", {}, title),
+    jobs.length ? make("ul", { className: "jobs" }, ...shown.map((job, position) => showJob(job, position + 1))) : make("p", { className: "panel note" }, "None right now."),
+    shown.length < jobs.length && make("button", { id: `all-${id}`, className: "quiet", onclick: () => { filterJobs(id); scrollTo(0, 0); } }, `Show all ${jobs.length}`));
+}
+
+function showJob(job, position) {
+  const title = plainName(job.title);
+  return make("li", { className: "job" },
+    showThumbnail(job),
+    make("div", { className: "job-text" },
+      make("strong", {}, title),
+      make("p", { className: "note", title: `Job ${job.job_id}` }, describeJob(job, position)),
+      job.status === "rendering" && job.progress !== null && make("progress", { value: job.progress, ariaLabel: `Progress of ${title}` }),
+      job.error && make("p", { className: "problem" }, job.status === "queued" ? `Trying again after: ${job.error}` : job.error)),
+    job.status === "failed"
+      ? make("button", { id: `retry-${job.job_id}`, className: "quiet", ariaLabel: `Retry ${title}`, onclick: ({ target }) => retryJob(job, target) }, "Retry")
+      : make("span", { className: `badge ${job.status}` }, nameStatus(job)));
+}
+
+function showThumbnail({ job_id: id, kind, status }) {
+  if (kind !== "art" || status !== "ready") return make("span", { className: "thumbnail" });
+  // The same element is used again on every refresh, so a picture is fetched once.
+  if (!thumbnails.has(id)) {
+    const image = make("img", { className: "thumbnail", alt: "" });
+    image.dataset.path = `/art/${id}/picture`;
+    pictureLoader.observe(image);
+    thumbnails.set(id, image);
+  }
+  return thumbnails.get(id);
+}
+
+function describeJob({ kind, status, created, started }, position) {
+  const name = kind === "video" ? "Video" : "Drawing";
+  if (status === "rendering" && started) return `${name} · running for ${Math.max(0, Math.floor((Date.now() / 1000 - started) / 60))} min`;
+  if (status === "queued") return `${name} · number ${position} in line`;
+  return `${name} · added ${new Date(created * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`;
+}
+
+function nameStatus({ kind, status, progress, accepted }) {
+  if (status === "rendering") return kind === "video" ? `Rendering ${Math.round(progress * 100)}%` : "Drawing";
+  if (status === "ready" && kind === "art") return accepted ? "In the catalog" : "Ready to review";
+  return { queued: "Waiting", ready: "Ready" }[status];
+}
+
+async function retryJob({ job_id: id, title }, button) {
+  button.disabled = true;
+  try {
+    await callService(`/jobs/${id}/retry`, "POST");
+    byId("job-notice").textContent = `${plainName(title)} is waiting again.`;
+    setTimeout(() => { byId("job-notice").textContent = ""; }, REFRESH_MILLISECONDS);
+  } catch (error) {
+    button.disabled = false;
+    // 409: it was retried already, for example in another tab, and the refresh below shows that.
+    if (error.status !== 409) byId("job-notice").textContent = `${plainName(title)} could not be retried. Check that Shotloom is running and up to date, then try again.`;
+  }
+  refreshJobs();
+}
+
+// ------------------------------------------------------------------ elements
+
+/** Text always goes in as text, never as HTML: names and descriptions come from the catalog and from callers. */
+function make(tag, properties = {}, ...children) {
+  const element = Object.assign(document.createElement(tag), properties);
+  element.append(...children.filter(Boolean));
+  return element;
+}
+</script>
+</body>
+</html>

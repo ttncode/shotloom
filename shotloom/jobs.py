@@ -25,7 +25,7 @@ from shotloom.spec import VideoSpec
 logger = logging.getLogger("shotloom.jobs")
 
 FINISHED = ("ready", "failed")
-# A job interrupted twice by a restart is more likely to be the cause of the restart than its victim.
+# Counts failures and crashes alike: a job that was running at two crashes is more likely their cause than their victim.
 MOST_ATTEMPTS = 2
 KEEP_FILES_SECONDS = float(os.environ.get("SHOTLOOM_KEEP_DAYS", "7")) * 86_400
 
@@ -109,6 +109,57 @@ def describe_art(job: dict) -> dict:
     }
 
 
+def list_jobs() -> list[dict]:
+    """The job being made, then the waiting ones in the order they will run, then the finished ones, newest first."""
+    jobs = read_all_jobs()
+    rendering = [job for job in jobs if job["status"] == "rendering"]
+    queued = sorted((job for job in jobs if job["status"] == "queued"), key=lambda job: (PRIORITY[kind_of(job)], job["created"]))
+    finished = sorted((job for job in jobs if job["status"] in FINISHED), key=lambda job: job["created"], reverse=True)
+    return [summarize_job(job) for job in (*rendering, *queued, *finished)]
+
+
+def summarize_job(job: dict) -> dict:
+    is_video = kind_of(job) == VIDEO
+    return {
+        "job_id": job["video_id"],
+        "kind": kind_of(job),
+        "title": title_video(job["spec"]) if is_video else title_art(job["request"]),
+        "status": job["status"],
+        "progress": describe_job(job)["progress"] if is_video else None,
+        "accepted": None if is_video else job["accepted"],
+        "created": job["created"],
+        "started": job.get("started"),
+        "error": job.get("error"),
+    }
+
+
+def title_video(spec: dict) -> str:
+    first_shot = spec["shots"][0]
+    return first_shot.get("title") or first_shot["text"] or "Untitled video"
+
+
+def title_art(request: dict) -> str:
+    return f"{request['asset']}: {request['pose']}" if request["kind"] == "pose" else request["name"]
+
+
+def retry_job(job_id: str) -> dict | None:
+    """Queues a failed job again with all its attempts. None if it is not failed, for example because it was retried already."""
+    with _job_changed:
+        job = read_job(job_id)
+        if job["status"] != "failed":
+            return None
+        # A video is tied to the catalog it was sent for; without this a changed catalog would fail it forever.
+        catalog = {"catalog_version": load_catalog().version} if kind_of(job) == VIDEO else {}
+        return requeue_job(job, attempts=0, error=None, **catalog)
+
+
+def requeue_job(job: dict, **changes) -> dict:
+    """Puts a job at the end of the line; its new `created` time keeps that place after a restart."""
+    job = update_job(job["video_id"], status="queued", created=time.time(), **changes)
+    enqueue(job["video_id"], kind_of(job))
+    return job
+
+
 def accept_art(job: dict) -> dict:
     """Adds the drawing to the catalog. Accepting twice changes nothing."""
     if not job["accepted"]:
@@ -181,6 +232,14 @@ def requeue_unfinished_jobs() -> None:
             enqueue(job["video_id"], kind_of(job))
 
 
+def release_running_job() -> None:
+    """On a normal stop the job that is cut off waits again, and the attempt does not count."""
+    with _job_changed:
+        for job in read_all_jobs():
+            if job["status"] == "rendering":
+                update_job(job["video_id"], status="queued", attempts=job["attempts"] - 1)
+
+
 def read_all_jobs() -> list[dict]:
     if not storage.jobs_folder().is_dir():
         return []
@@ -195,13 +254,13 @@ def work_forever() -> None:
 
 
 def run_job(video_id: str) -> None:
-    job = update_job(video_id, status="rendering", attempts=read_job(video_id)["attempts"] + 1, error=None)
+    job = update_job(video_id, status="rendering", attempts=read_job(video_id)["attempts"] + 1, started=time.time(), error=None)
     try:
         with machine_lock():
             result = draw_requested_art(job) if kind_of(job) == ART else render_requested_video(job)
     except Exception as error:  # the worker is the only one; whatever a job raises, it must live to take the next one
         logger.exception("job %s failed", video_id)
-        update_job(video_id, status="failed", error=str(error) or type(error).__name__)
+        retry_or_fail(job, error)
         return
     finally:
         _progress.pop(video_id, None)
@@ -209,10 +268,18 @@ def run_job(video_id: str) -> None:
     update_job(video_id, status="ready", **result)
 
 
+def retry_or_fail(job: dict, error: Exception) -> None:
+    message = str(error) or type(error).__name__
+    if isinstance(error, art.CannotSucceed) or job["attempts"] >= MOST_ATTEMPTS:
+        update_job(job["video_id"], status="failed", error=message)
+    else:
+        requeue_job(job, error=message)
+
+
 def render_requested_video(job: dict) -> dict:
     video_id, catalog = job["video_id"], load_catalog()
     if catalog.version != job["catalog_version"]:
-        raise RuntimeError("the catalog changed after this video was submitted; submit it again")
+        raise art.CannotSucceed("the catalog changed after this video was submitted; submit it again")
     return render_video(VideoSpec.model_validate(job["spec"]), catalog, storage.job_folder(video_id),
                         lambda progress: _progress.__setitem__(video_id, progress))
 

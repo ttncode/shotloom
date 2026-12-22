@@ -94,6 +94,10 @@ class NameTaken(Exception):
     """The catalog already has this picture; approved art is never replaced."""
 
 
+class CannotSucceed(Exception):
+    """The same request fails the same way every time, so running it again is a waste."""
+
+
 def list_missing_parts(request: ArtRequest) -> list[str]:
     """What is not installed yet for this drawing; empty when Shotloom can draw it."""
     files = [name for name in (PROGRAM, MODEL, TEXT_MODEL, DECODER) if not (storage.drawing_folder() / name).is_file()]
@@ -168,9 +172,11 @@ def write_nearness(background_path: Path) -> None:
 
 def run_program(command: list[str], log_path: Path) -> None:
     # setpriv ends the program when the service dies; a forgotten one would draw on beside the next.
+    # Its own session keeps Ctrl-C in the service's terminal from failing the drawing.
     with open(log_path, "wb") as log:
         finished = subprocess.run(["setpriv", "--pdeathsig", "TERM", "nice", "-n", "19", *command],
-                                  stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, timeout=LONGEST_DRAWING_SECONDS)
+                                  stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, timeout=LONGEST_DRAWING_SECONDS,
+                                  start_new_session=True)
     if finished.returncode != 0:
         raise RuntimeError(f"{Path(command[0]).name} stopped with exit code {finished.returncode}; see {log_path.name} in the job folder")
 
@@ -188,7 +194,7 @@ def find_subject(drawn: np.ndarray) -> np.ndarray:
     _, labels, measures, _ = cv2.connectedComponentsWithStats((opacity > 0.5).astype(np.uint8))
     areas = measures[1:, cv2.CC_STAT_AREA]
     if not len(areas):
-        raise RuntimeError("nothing stands out from the green background; change the description or the seed")
+        raise CannotSucceed("nothing stands out from the green background; change the description or the seed")
     large_pieces = 1 + np.flatnonzero(areas >= areas.max() * SMALLEST_PIECE)
     opacity[(labels != 0) & ~np.isin(labels, large_pieces)] = 0.0
     return opacity

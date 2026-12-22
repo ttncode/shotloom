@@ -228,4 +228,5 @@ def open_encoder(narration_path: Path, film_path: Path, frame: FrameShape) -> su
          "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
          "-c:v", "libx264", "-profile:v", "high", "-crf", CRF, "-preset", "medium", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-b:a", AUDIO_BITRATE, "-movflags", "+faststart", "-shortest", "-f", "mp4", str(film_path)],
-        stdin=subprocess.PIPE)
+        # Its own session keeps Ctrl-C in the service's terminal from failing the film.
+        stdin=subprocess.PIPE, start_new_session=True)

@@ -10,6 +10,8 @@ Environment=SHOTLOOM_DATA=/path/to/shotloom/data
 EnvironmentFile=/path/to/shotloom/.env
 ExecStart=/path/to/shotloom/.venv/bin/python -m shotloom
 Restart=on-failure
+# Stops the service first, so a job cut off by the stop is not taken for a failed one.
+KillMode=mixed
 
 [Install]
 WantedBy=default.target
