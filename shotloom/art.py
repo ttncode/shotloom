@@ -150,8 +150,9 @@ def run_model(prompt: str, shape: str, seed: int, references: list[Path], pictur
     files = storage.drawing_folder()
     command = [
         str(files / PROGRAM), "--diffusion-model", str(files / MODEL), "--llm", str(files / TEXT_MODEL), "--vae", str(files / DECODER),
-        # Read from disk when needed: the three models together do not fit in memory.
-        "--params-backend", "te=disk,vae=disk", "--mmap", "--vae-tiling",
+        # The three models do not fit in memory together, so they are mapped or read from disk.
+        # "te=disk" would copy the text model instead, and stop unless 4.1 GB is free.
+        "--params-backend", "vae=disk", "--mmap", "--vae-tiling",
         *(argument for reference in references for argument in ("-r", str(reference))),
         "-p", prompt, "--cfg-scale", "1.0", "--steps", "4", "-W", str(width), "-H", str(height), "-s", str(seed), "-o", str(picture_path)]
     run_program(command, picture_path.with_suffix(".log"))
