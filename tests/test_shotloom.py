@@ -217,6 +217,12 @@ def test_jobs_are_listed_in_the_order_they_run_then_newest_finished():
     assert (listed[1]["kind"], listed[1]["title"], listed[1]["progress"]) == ("video", "Sáu giờ sáng. Chuông báo thức reo.", 0)
 
 
+def test_the_docs_page_opens_in_the_style_of_the_studio():
+    with TestClient(app) as client:
+        page = client.get("/docs").text
+        assert "openapi.json" in page and "--accent" in page and "shotloom-theme" in page
+
+
 def test_the_studio_reads_choices_and_pictures(catalog):
     with TestClient(app, headers={"X-API-Key": API_KEY}) as client:
         options = client.get("/studio/options").json()

@@ -7,41 +7,54 @@
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap">
 <style>
-body { margin: 0; background: #FAFAFA; color: #17130F; font: 400 17px/1.55 Outfit, system-ui, sans-serif; }
-header { background: #14110E; color: #FAF6F0; text-align: center; padding: 72px 24px; }
-header svg { inline-size: 160px; }
-header p { margin: 0; }
-h1 { font-size: 64px; line-height: 1.1; letter-spacing: -.02em; margin: 12px 0; }
-h2 { font-size: 30px; letter-spacing: -.01em; margin: 0 0 20px; }
-section, footer { max-inline-size: 1100px; margin: auto; padding: 56px 24px 0; }
-footer { padding-block: 56px; color: #5C544B; }
-.concept, .variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 24px; }
+/* .light and .dark show the logo files on the background each was drawn for, so they ignore the theme. */
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#E85D0C, #FF7A2B);
+  --label: light-dark(#17130F, #FAF6F0);
+  --label-secondary: light-dark(#5C544B, #B8AEA3);
+  --panel: light-dark(rgb(255 255 255 / .72), rgb(46 40 35 / .58));
+  --separator: light-dark(rgb(60 48 36 / .18), rgb(250 235 220 / .13));
+}
+body { margin: 0; background: light-dark(#FAFAFA, #14110E); color: var(--label); font: 400 17px/1.55 Outfit, system-ui, sans-serif; }
+header { position: relative; isolation: isolate; text-align: center; padding: 88px 24px 40px; }
+header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(closest-side, rgb(255 122 43 / .26), transparent); }
+header svg { inline-size: 136px; }
+header p { margin: 0; color: var(--label-secondary); }
+h1 { font-size: 56px; line-height: 1.1; letter-spacing: -.02em; margin: 12px 0; }
+h2 { font-size: 24px; letter-spacing: -.01em; margin: 0 0 16px; }
+section, footer { max-inline-size: 1100px; margin: auto; padding: 48px 24px 0; }
+footer { padding-block: 48px; color: var(--label-secondary); }
+.ink { fill: var(--label); }
+.thread { fill: var(--accent); }
+.concept, .panel, pre { background: var(--panel); border-radius: 26px; box-shadow: 0 0 0 .5px var(--separator); padding: 24px; }
+.concept, .variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 20px; }
 .concept svg { inline-size: 100%; max-block-size: 360px; }
 .concept p { margin: 0 0 14px; max-inline-size: 60ch; }
-figure { margin: 0; padding: 20px; border-radius: 16px; display: grid; gap: 16px; align-content: space-between; min-block-size: 240px; transition: transform 200ms; }
-figure:hover { transform: translateY(-3px); }
+figure { margin: 0; padding: 22px; border-radius: 26px; display: grid; gap: 16px; align-content: space-between; min-block-size: 240px; box-shadow: 0 0 0 .5px var(--separator); }
 figure img { block-size: 110px; max-inline-size: 100%; margin: auto; }
 figure.wide img { block-size: auto; inline-size: 340px; }
 figure.small img { block-size: 64px; }
 figure p { margin: 0; font-size: 15px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 figcaption { font-weight: 700; }
-.light { background: #FFFFFF; box-shadow: 0 1px 3px rgb(23 19 15 / .12); }
-.dark { background: #14110E; color: #FAF6F0; }
-ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+.light { color-scheme: light; background: #FFFFFF; color: #17130F; }
+.dark { color-scheme: dark; background: #14110E; color: #FAF6F0; }
+ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
 li { display: grid; align-content: start; }
-li b { padding: 64px 14px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgb(23 19 15 / .15); margin-block-end: 8px; }
+li b { padding: 64px 14px 12px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--separator); margin-block-end: 8px; }
+li span { color: var(--label-secondary); }
 .specimen { font-size: 56px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; margin: 0 0 12px; }
-pre { background: #14110E; color: #FAF6F0; padding: 20px; border-radius: 12px; overflow-x: auto; font-size: 15px; }
+.panel p:last-child { margin-block-end: 0; }
+pre { margin: 0 0 20px; overflow-x: auto; font-size: 15px; }
 code, pre { font-family: ui-monospace, monospace; }
-pre i { color: #FF7A2B; font-style: normal; }
-@media (prefers-reduced-motion: reduce) { figure { transition: none; } }
+pre i { color: light-dark(#A83F00, #FF9A5C); font-style: normal; }
 </style>
 </head>
 <body>
 
 <!-- Hero -->
 <header>
-  <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#FAF6F0" d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path fill="#FF7A2B" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path class="ink" d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg>
   <h1>Shotloom</h1>
   <p>Brand Identity. Shots and narration, woven into video.</p>
 </header>
@@ -55,9 +68,9 @@ pre i { color: #FF7A2B; font-style: normal; }
   <div class="concept">
 
     <svg viewBox="-6 -8 104 80" role="img" aria-label="The symbol with labels: shots and narration are the dark threads, the film is the orange thread, and a gap marks each crossing">
-      <path fill="#17130F" d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path fill="#E85D0C" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/>
-      <g fill="none" stroke="#5C544B" stroke-width=".4"><path d="M23 4H40"/><path d="M50 27L60 18"/><path d="M36 46L52 58"/></g>
-      <g font-size="4" fill="#17130F"><text x="41" y="5.3">Shots</text><text x="61" y="18.5">Narration</text><text x="53" y="60">The finished film</text></g>
+      <path class="ink" d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/>
+      <g fill="none" stroke="currentColor" stroke-width=".4"><path d="M23 4H40"/><path d="M50 27L60 18"/><path d="M36 46L52 58"/></g>
+      <g font-size="4" class="ink"><text x="41" y="5.3">Shots</text><text x="61" y="18.5">Narration</text><text x="53" y="60">The finished film</text></g>
     </svg>
 
     <div>
@@ -160,45 +173,49 @@ pre i { color: #FF7A2B; font-style: normal; }
 
   <h2>Colours</h2>
 
-  <ul>
+  <div class="panel">
 
-    <li>
-      <b style="background:#17130F;color:#fff">#17130F</b>
-      <strong>Ink</strong>
-      <span>Threads and name on light</span>
-    </li>
+    <ul>
 
-    <li>
-      <b style="background:#E85D0C;color:#17130F">#E85D0C</b>
-      <strong>Orange</strong>
-      <span>The one orange thread, on light</span>
-    </li>
+      <li>
+        <b style="background:#17130F;color:#fff">#17130F</b>
+        <strong>Ink</strong>
+        <span>Threads and name on light</span>
+      </li>
 
-    <li>
-      <b style="background:#14110E;color:#fff">#14110E</b>
-      <strong>Night</strong>
-      <span>Dark background</span>
-    </li>
+      <li>
+        <b style="background:#E85D0C;color:#17130F">#E85D0C</b>
+        <strong>Orange</strong>
+        <span>The one orange thread, on light</span>
+      </li>
 
-    <li>
-      <b style="background:#FAF6F0;color:#17130F">#FAF6F0</b>
-      <strong>Cream</strong>
-      <span>Threads and name on dark</span>
-    </li>
+      <li>
+        <b style="background:#14110E;color:#fff">#14110E</b>
+        <strong>Night</strong>
+        <span>Dark background</span>
+      </li>
 
-    <li>
-      <b style="background:#FF7A2B;color:#17130F">#FF7A2B</b>
-      <strong>Bright Orange</strong>
-      <span>The orange thread, on dark</span>
-    </li>
+      <li>
+        <b style="background:#FAF6F0;color:#17130F">#FAF6F0</b>
+        <strong>Cream</strong>
+        <span>Threads and name on dark</span>
+      </li>
 
-    <li>
-      <b style="background:#FAFAFA;color:#17130F">#FAFAFA</b>
-      <strong>Paper</strong>
-      <span>Light background</span>
-    </li>
+      <li>
+        <b style="background:#FF7A2B;color:#17130F">#FF7A2B</b>
+        <strong>Bright Orange</strong>
+        <span>The orange thread, on dark</span>
+      </li>
 
-  </ul>
+      <li>
+        <b style="background:#FAFAFA;color:#17130F">#FAFAFA</b>
+        <strong>Paper</strong>
+        <span>Light background</span>
+      </li>
+
+    </ul>
+
+  </div>
 
 </section>
 <!-- /Colours -->
@@ -208,9 +225,11 @@ pre i { color: #FF7A2B; font-style: normal; }
 
   <h2>Typography</h2>
 
-  <p class="specimen">Outfit Bold for headings</p>
-  <p>Outfit Regular for body text. It is free under the SIL Open Font License. It lacks many Vietnamese letters, so set Vietnamese text in the system font instead:</p>
-  <p lang="vi" style="font-family: system-ui, sans-serif">Sáu giờ sáng, chuông báo thức reo.</p>
+  <div class="panel">
+    <p class="specimen">Outfit Bold for headings</p>
+    <p>Outfit Regular for body text. It is free under the SIL Open Font License. It lacks many Vietnamese letters, so set Vietnamese text in the system font instead:</p>
+    <p lang="vi" style="font-family: system-ui, sans-serif">Sáu giờ sáng, chuông báo thức reo.</p>
+  </div>
 
 </section>
 <!-- /Typography -->

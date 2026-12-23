@@ -8,7 +8,8 @@ from typing import Any, Literal
 from fastapi import Depends, FastAPI, HTTPException, Request, Security
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
 
@@ -104,7 +105,7 @@ async def lifespan(app: FastAPI):
     jobs.release_running_job()
 
 
-app = FastAPI(title="Shotloom", lifespan=lifespan, dependencies=[Depends(require_api_key)])
+app = FastAPI(title="Shotloom", lifespan=lifespan, dependencies=[Depends(require_api_key)], docs_url=None)
 
 
 @app.get("/", include_in_schema=False)
@@ -116,6 +117,26 @@ def open_home() -> FileResponse:
 @app.get("/health")
 def check_health() -> dict:
     return {"status": "ok"}
+
+
+# The theme menu of the studio also decides here; Swagger UI has a dark mode but no setting that turns it on.
+DOCS_THEME = """<script>
+const theme = localStorage.getItem("shotloom-theme") || "light dark", dark = matchMedia("(prefers-color-scheme: dark)");
+const showTheme = () => document.documentElement.classList.toggle("dark-mode", theme === "dark" || theme === "light dark" && dark.matches);
+dark.addEventListener("change", showTheme);
+showTheme();
+</script>"""
+
+
+def open_docs(request: Request) -> HTMLResponse:
+    """FastAPI's own Swagger UI page, in Shotloom's colours."""
+    page = get_swagger_ui_html(openapi_url="openapi.json", title="Shotloom API").body.decode()
+    style = (PACKAGE_FOLDER / "docs.css").read_text(encoding="utf-8")
+    return HTMLResponse(page.replace("</head>", f"<style>{style}</style>{DOCS_THEME}</head>"))
+
+
+# add_route, as FastAPI does for its own docs page: a browser cannot send the key, so app.get would lock the page.
+app.add_route("/docs", open_docs, include_in_schema=False)
 
 
 @app.get("/llms.txt", include_in_schema=False)

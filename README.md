@@ -294,6 +294,7 @@ shotloom/jobs.py      the queue and restart recovery
 shotloom/storage.py   every path in one place
 shotloom/home.html    the start page, with the catalog and jobs views
 shotloom/studio.html  the page served at /studio
+shotloom/docs.css     the look of the page served at /docs
 shotloom/guide.md     the agent guide served at /guide.md
 shotloom/llms.txt     the agent index served at /llms.txt
 assets/logo/          the logo files and brand-showcase.html, which shows how to use them

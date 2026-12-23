@@ -9,26 +9,25 @@
 <style>
 :root {
   color-scheme: light dark;
-  --accent: light-dark(#0088FF, #0091FF);
-  --accent-text: light-dark(#0055B3, #5CB8FF);
-  --accent-fill: #1E6EF4;
-  --on-accent: #FFFFFF;
+  --accent: light-dark(#E85D0C, #FF7A2B);
+  --accent-text: light-dark(#A83F00, #FF9A5C);
+  --on-accent: #17130F;
+  --switch-on: #E85D0C;
   --logo-ink: light-dark(#17130F, #FAF6F0);
   --logo-thread: light-dark(#E85D0C, #FF7A2B);
-  --green: light-dark(#34C759, #30D158);
-  --red-text: light-dark(#D70015, #FF6165);
-  --label: light-dark(#000000, #FFFFFF);
-  --label-secondary: light-dark(rgb(60 60 67 / .78), rgb(235 235 245 / .68));
-  --fill: light-dark(rgb(120 120 128 / .20), rgb(120 120 128 / .36));
-  --fill-secondary: light-dark(rgb(120 120 128 / .16), rgb(120 120 128 / .32));
-  --fill-tertiary: light-dark(rgb(118 118 128 / .12), rgb(118 118 128 / .24));
-  --bg-grouped: light-dark(#F2F2F7, #000000);
-  --bg-grouped-secondary: light-dark(#FFFFFF, #1C1C1E);
-  --bg-grouped-tertiary: light-dark(#F2F2F7, #2C2C2E);
-  --separator: light-dark(rgb(60 60 67 / .29), rgb(84 84 88 / .60));
+  --red-text: light-dark(#C4001A, #FF7075);
+  --label: light-dark(#17130F, #FAF6F0);
+  --label-secondary: light-dark(#5C544B, #B8AEA3);
+  --fill: light-dark(rgb(92 76 60 / .24), rgb(200 180 160 / .28));
+  --fill-secondary: light-dark(rgb(92 76 60 / .12), rgb(200 180 160 / .18));
+  --fill-tertiary: light-dark(rgb(92 76 60 / .08), rgb(200 180 160 / .10));
+  --bg-grouped: light-dark(#FAFAFA, #14110E);
+  --bg-grouped-secondary: light-dark(#FFFFFF, #221E1A);
+  --panel: light-dark(rgb(255 255 255 / .72), rgb(46 40 35 / .58));
+  --separator: light-dark(rgb(60 48 36 / .18), rgb(250 235 220 / .13));
   --control-knob: #FFFFFF;
-  --segment-selected: light-dark(#FFFFFF, #636366);
-  --picture-ground: light-dark(#E5E5EA, #D1D1D6);
+  --segment-selected: light-dark(#FFFFFF, #59524B);
+  --picture-ground: light-dark(#ECE7E1, #D6CFC7);
   --font-text: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --text-title1: 700 1.75rem/1.214 var(--font-text);
@@ -39,17 +38,18 @@
   --text-footnote: 400 .8125rem/1.385 var(--font-text);
   --margin: 16px;
   --hit-target: 44px;
-  --radius-sm: 10px;
-  --radius-lg: 16px;
+  --radius-sm: 12px;
+  --radius-lg: 18px;
+  --radius-panel: 26px;
   --radius-capsule: 999px;
-  --material-tint: light-dark(rgb(250 250 250 / .86), rgb(28 28 30 / .84));
+  --material-tint: light-dark(rgb(250 250 250 / .86), rgb(20 17 14 / .82));
   --ease-snappy: linear(0,0.021,0.075,0.148,0.233,0.322,0.41,0.494,0.573,0.644,0.707,0.762,0.809,0.85,0.884,0.912,0.934,0.953,0.967,0.978,0.987,0.994,0.998,1.002,1.004,1.005,1.006,1.006,1.006,1.006,1.005,1.005,1.004,1.004,1.003,1.003,1.002,1.002,1.002,1.001,1);
 }
 @media (prefers-contrast: more) {
   :root {
-    --accent: light-dark(#1E6EF4, #5CB8FF);
-    --label-secondary: light-dark(rgb(60 60 67 / .92), rgb(235 235 245 / .88));
-    --separator: light-dark(#8E8E93, #8E8E93);
+    --accent: light-dark(#A83F00, #FF9A5C);
+    --label-secondary: light-dark(#3D362F, #DDD5CC);
+    --separator: #8E857B;
   }
 }
 
@@ -61,12 +61,13 @@ h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; border: 0; min-inline-s
 :focus-visible, .choice:has(:focus-visible), .segment:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 .unseen { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.bar { position: sticky; inset-block-start: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: calc(env(safe-area-inset-top) + 8px) var(--margin) 8px; }
+.bar { position: sticky; inset-block-start: 0; z-index: 10; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 10px) var(--margin) 10px; }
 .glass { background: var(--material-tint); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
   border-block-end: .5px solid var(--separator); }
-.bar h1 { display: flex; align-items: center; gap: 8px; font: var(--text-headline); }
-.button.icon { flex: none; display: grid; place-items: center; inline-size: var(--hit-target); padding: 0; margin-inline-start: auto; color: var(--label); }
+.bar h1 { font: var(--text-headline); }
+.bar .actions { grid-column: 3; flex-wrap: nowrap; justify-content: end; gap: 8px; }
+.button.icon { flex: none; display: grid; place-items: center; inline-size: var(--hit-target); padding: 0; color: var(--label); box-shadow: inset 0 0 0 .5px var(--separator); }
 .symbol { inline-size: 22px; block-size: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .menu { position: fixed; inset: auto; inline-size: 200px; margin: 0; padding: 6px; border: 0; border-radius: 22px; color: var(--label); background: var(--material-tint);
   -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: 0 0 0 .5px var(--separator), 0 8px 32px rgb(0 0 0 / .18); }
@@ -75,15 +76,16 @@ h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; border: 0; min-inline-s
 .menu-item:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; }
 .menu-item input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; }
 .menu-item:not(:has(:checked)) .check { visibility: hidden; }
-@media (max-width: 460px) { .bar h1 span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 460px) { .bar h1 { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
+.home { justify-self: start; display: grid; place-items: center; min-inline-size: var(--hit-target); min-block-size: var(--hit-target); margin-inline-start: -8px; }
 .logo { inline-size: 28px; block-size: 28px; fill: var(--logo-ink); }
 .logo.large { inline-size: 56px; block-size: 56px; }
 .logo .thread { fill: var(--logo-thread); }
 
-.button { font: var(--text-headline); min-block-size: var(--hit-target); padding: 0 20px; border: 0; border-radius: var(--radius-capsule);
+.button { font: var(--text-headline); white-space: nowrap; min-block-size: var(--hit-target); padding: 0 20px; border: 0; border-radius: var(--radius-capsule);
   background: var(--fill-secondary); color: var(--accent-text); transition: transform 200ms ease-out, opacity 200ms ease-out; }
 .button:active { transform: scale(.97); opacity: .7; transition-duration: 0s; }
-.button.prominent { background: var(--accent-fill); color: var(--on-accent); }
+.button.prominent { background: var(--accent); color: var(--on-accent); }
 .button.plain { background: none; padding: 0 10px; font: var(--text-subheadline); }
 .button.destructive { color: var(--red-text); }
 .button:disabled { opacity: .4; }
@@ -91,34 +93,50 @@ h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; border: 0; min-inline-s
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; max-inline-size: 1280px; margin: 0 auto;
   padding: 24px var(--margin) calc(env(safe-area-inset-bottom) + 48px); }
 .settings { display: grid; gap: 32px; align-content: start; min-inline-size: 0; }
-.group { display: grid; gap: 10px; min-inline-size: 0; }
+.group { display: grid; gap: 12px; min-inline-size: 0; }
 .group > h2 { font: var(--text-title3); }
 .note { font: var(--text-footnote); color: var(--label-secondary); }
-.panel { background: var(--bg-grouped-secondary); border-radius: var(--radius-lg); padding: 16px; display: grid; gap: 16px; min-inline-size: 0; }
+.panel { background: var(--panel); border-radius: var(--radius-panel); box-shadow: 0 0 0 .5px var(--separator); padding: 18px; display: grid; gap: 16px; min-inline-size: 0; }
 .panel h3 { font: var(--text-headline); }
 
+#format { display: grid; gap: 12px; text-align: center; }
+#format .note { font: var(--text-subheadline); }
+.preview { position: relative; z-index: -1; display: grid; place-items: center; container-type: inline-size; block-size: min(294px, 70vw); margin-block: 4px; }
+.preview-frame { --size: min(100cqi, 420px); position: relative; overflow: hidden; inline-size: calc(var(--across) * var(--size)); block-size: calc(var(--down) * var(--size));
+  border-radius: 22px; background: var(--picture-ground); outline: 2px solid var(--accent); box-shadow: 0 0 28px rgb(255 122 43 / .30);
+  transition: inline-size 418ms var(--ease-snappy), block-size 418ms var(--ease-snappy); }
+.preview-layer, .preview-glow img { transition: opacity 400ms ease-out; }
+.preview-layer, .preview-layer .scene { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.preview-layer .scene { object-fit: cover; }
+.preview img:not([src]) { visibility: hidden; }
+.preview-layer .lead { position: absolute; inset: auto 10% 9%; inline-size: 80%; block-size: 62%; object-fit: contain; object-position: bottom; }
+.preview-layer .caption { position: absolute; inset: auto 6% 5%; text-align: center; font: 700 .875rem/1.2 var(--font-text); color: #FFFFFF; -webkit-text-stroke: 3px #17130F; paint-order: stroke fill; }
+.preview-glow { position: absolute; inset: 45% 12% -55%; pointer-events: none; }
+.preview-glow img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; border-radius: 50%; filter: blur(56px) saturate(140%); opacity: .5; }
+@starting-style { .preview-layer, .preview-glow img { opacity: 0; } }
+
 .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(116px, 100%), 1fr)); gap: 12px; }
-.choice { position: relative; display: grid; gap: 6px; align-content: start; padding: 8px; border-radius: var(--radius-lg); background: var(--bg-grouped-tertiary); }
+.choice { position: relative; display: grid; gap: 6px; align-content: start; padding: 8px; border-radius: var(--radius-lg); background: var(--fill-tertiary); transition: background-color 200ms ease-out; }
+.choice:hover { background: var(--fill-secondary); }
 .choice input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; }
-.choice:has(:checked) { box-shadow: inset 0 0 0 3px var(--accent-fill); }
+.choice:has(:checked) { box-shadow: inset 0 0 0 2.5px var(--accent), 0 0 22px rgb(255 122 43 / .22); }
 .choice:has(:checked)::after { content: ""; position: absolute; inset: 14px 14px auto auto; inline-size: 24px; block-size: 24px; border-radius: 50%;
-  background: var(--accent-fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12.5l3.5 3.5L17 9'/%3E%3C/svg%3E"); }
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317130F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12.5l3.5 3.5L17 9'/%3E%3C/svg%3E"); }
 .choice .name { font: var(--text-subheadline); font-weight: 600; overflow-wrap: anywhere; }
 .choice .name::first-letter { text-transform: uppercase; }
 .choice .note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.picture { display: block; inline-size: 100%; block-size: 120px; object-fit: contain; padding: 6px; border-radius: 8px; background: var(--picture-ground); }
+.picture { display: block; inline-size: 100%; block-size: 120px; object-fit: contain; padding: 6px; border-radius: 12px; background: var(--picture-ground); }
 .picture.scene { object-fit: cover; padding: 0; block-size: auto; }
 .choices:has(.scene.wide) { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
 .scene.wide { aspect-ratio: 16 / 9; }
 .scene.tall { aspect-ratio: 9 / 16; }
-.shape { display: grid; place-items: center; block-size: 72px; }
-.shape span { display: block; border-radius: 6px; background: var(--fill); border: 1.5px solid var(--label-secondary); }
 
 .segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: relative; isolation: isolate; padding: 2px;
   background: var(--fill-tertiary); border-radius: var(--radius-capsule); }
 .segments::before { content: ""; position: absolute; inset-block: 2px; inset-inline-start: 2px; z-index: -1; inline-size: calc((100% - 4px) / var(--count));
   border-radius: var(--radius-capsule); background: var(--segment-selected); box-shadow: 0 3px 8px rgb(0 0 0 / .12), 0 3px 1px rgb(0 0 0 / .04);
   transform: translateX(calc(var(--index) * 100%)); transition: transform 418ms var(--ease-snappy); }
+@starting-style { .segments::before { transform: translateX(calc(var(--from) * 100%)); } }
 .segment { position: relative; display: grid; place-items: center; min-block-size: 40px; padding: 0 6px; text-align: center; border-radius: var(--radius-capsule);
   font: var(--text-subheadline); font-weight: 500; }
 .segment input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; }
@@ -135,12 +153,13 @@ textarea { resize: vertical; min-block-size: 88px; }
 ::placeholder { color: var(--label-secondary); opacity: 1; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: var(--hit-target); }
-.switch { appearance: none; flex: none; position: relative; inline-size: 51px; block-size: 31px; margin: 0; border-radius: var(--radius-capsule); background: var(--fill);
+.panel > * + .switch-row { border-block-start: .5px solid var(--separator); padding-block-start: 14px; }
+.switch { appearance: none; flex: none; position: relative; inline-size: 62px; block-size: 28px; margin: 0; border-radius: var(--radius-capsule); background: var(--fill);
   transition: background-color 440ms; }
-.switch::before { content: ""; position: absolute; inset: -7px 0; }
-.switch::after { content: ""; position: absolute; inset: 2px auto auto 2px; inline-size: 27px; block-size: 27px; border-radius: 50%; background: var(--control-knob);
+.switch::before { content: ""; position: absolute; inset: -8px 0; }
+.switch::after { content: ""; position: absolute; inset: 2px auto auto 2px; inline-size: 38px; block-size: 24px; border-radius: var(--radius-capsule); background: var(--control-knob);
   box-shadow: 0 3px 8px rgb(0 0 0 / .15); transition: transform 418ms var(--ease-snappy); }
-.switch:checked { background: var(--green); }
+.switch:checked { background: var(--switch-on); }
 .switch:checked::after { transform: translateX(20px); }
 
 .empty { display: grid; gap: 4px; padding: 16px; border-radius: var(--radius-sm); background: var(--fill-tertiary); }
@@ -148,13 +167,16 @@ textarea { resize: vertical; min-block-size: 88px; }
 .problem { font: var(--text-footnote); color: var(--red-text); overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .shot-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.member { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: var(--radius-sm); background: var(--bg-grouped-tertiary); }
+.member { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: var(--radius-lg); background: var(--fill-tertiary); }
 .member .picture { block-size: 96px; }
 
 .output { min-inline-size: 0; }
 .output pre { margin: 0; padding: 12px; max-block-size: 60vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--radius-sm);
   background: var(--fill-tertiary); font: 400 .8125rem/1.5 var(--font-mono); }
-.connect { max-inline-size: 460px; margin: 10vh auto 0; padding: 0 var(--margin); }
+.connect { position: relative; isolation: isolate; max-inline-size: 460px; margin: 10vh auto 0; padding: 0 var(--margin); }
+.connect::before { content: ""; position: absolute; inset: -80px -20px 20%; z-index: -1; background: radial-gradient(closest-side, rgb(255 122 43 / .28), transparent); }
+.connect .panel { justify-items: center; text-align: center; padding: 28px 24px; }
+.connect .field { inline-size: 100%; text-align: start; }
 .connect h1 { font: var(--text-title1); }
 
 @media (min-width: 960px) {
@@ -163,8 +185,8 @@ textarea { resize: vertical; min-block-size: 88px; }
   .output pre { max-block-size: calc(100dvh - 290px); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-property: opacity, background-color !important; } }
-@media (prefers-reduced-transparency: reduce) { .glass, .menu { background: var(--bg-grouped-secondary); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-@media (prefers-contrast: more) { .glass, .menu { background: var(--bg-grouped-secondary); } .choice, .segments, input, textarea, select { border: 1px solid var(--label-secondary) !important; } }
+@media (prefers-reduced-transparency: reduce) { .glass, .menu, .panel { background: var(--bg-grouped-secondary); -webkit-backdrop-filter: none; backdrop-filter: none; } .preview-glow, .connect::before { display: none; } }
+@media (prefers-contrast: more) { .glass, .menu, .panel { background: var(--bg-grouped-secondary); } .choice, .segments, input, textarea, select { border: 1px solid var(--label-secondary) !important; } }
 </style>
 </head>
 <body>
@@ -203,9 +225,14 @@ textarea { resize: vertical; min-block-size: 88px; }
 
   <!-- Title bar -->
   <header class="bar glass">
-    <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg><span>New Video</span></h1>
-    <button class="button icon" id="theme" popovertarget="theme-menu"><svg class="symbol" aria-hidden="true"><use/></svg></button>
-    <button class="button prominent" id="copy">Copy Prompt</button>
+    <a class="home" href="/" aria-label="Shotloom start page"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg></a>
+    <h1>New Video</h1>
+
+    <div class="actions">
+      <button class="button icon" id="theme" popovertarget="theme-menu"><svg class="symbol" aria-hidden="true"><use/></svg></button>
+      <button class="button prominent" id="copy">Copy Prompt</button>
+    </div>
+
   </header>
   <!-- /Title bar -->
 
@@ -226,7 +253,16 @@ textarea { resize: vertical; min-block-size: 88px; }
       <section class="group" aria-labelledby="format-title">
         <h2 id="format-title">What are you making?</h2>
 
-        <div class="panel" id="format"></div>
+        <div id="format"></div>
+
+        <!-- Preview -->
+        <div class="preview" aria-hidden="true">
+          <div class="preview-glow" id="preview-glow"></div>
+          <div class="preview-frame" id="preview-frame"></div>
+        </div>
+        <!-- /Preview -->
+
+        <div class="panel" id="length"></div>
 
       </section>
       <!-- /Format and length -->
@@ -475,17 +511,42 @@ const lengthName = (minutes) => minutes < 1 ? `${minutes * 60} sec` : `${minutes
 // ------------------------------------------------------------------ settings
 
 function showFormat() {
-  const { minutes } = FORMATS[draft.frame];
+  const { minutes } = FORMATS[draft.frame], { width, height, description } = options.frames[draft.frame];
+  byId("format").replaceChildren(
+    segmentGroup("Format", Object.keys(options.frames).map((name) => ({ value: name, name: FORMATS[name]?.name ?? name })), draft.frame,
+      (frame) => change({ frame, minutes: FORMATS[frame].usual }), true),
+    make("p", { className: "note" }, `${description} ${width}\u00A0×\u00A0${height}.`),
+  );
+  showPreview();
+
   const parts = partCount() > 1
     ? ` One render holds ${options.most_shots} shots, so the agent makes ${partCount()} parts and joins them.` : "";
-  byId("format").replaceChildren(
-    choiceGroup("Format", "radio", Object.entries(options.frames).map(([name, frame]) => ({
-      value: name, name: FORMATS[name]?.name ?? name, note: `${frame.width} × ${frame.height}. ${frame.description}`,
-      picture: make("span", { className: "shape" }, make("span", { style: `aspect-ratio: ${frame.width} / ${frame.height}; ${frame.width > frame.height ? "width: 84px" : "height: 64px"}` })),
-    })), [draft.frame], (frame) => change({ frame, minutes: FORMATS[frame].usual })),
+  byId("length").replaceChildren(
     segmentGroup("Length", minutes.map((value) => ({ value, name: lengthName(value) })), draft.minutes, (value) => change({ minutes: value })),
     make("p", { className: "note" }, `About ${shotCount()} shots at your usual pace.${parts}`),
   );
+}
+
+/** The frame element stays while its picture changes, so a new format reshapes it instead of replacing it. */
+function showPreview() {
+  const { width, height } = options.frames[draft.frame], frame = byId("preview-frame"), glow = byId("preview-glow");
+  const across = Math.min(1, .7 * width / height);
+  frame.style.setProperty("--across", across);
+  frame.style.setProperty("--down", across * height / width);
+
+  const background = chosenBackgrounds()[0] ?? Object.keys(backgrounds())[0];
+  const lead = draft.lead === "fixed" && draft.character;
+  const shown = JSON.stringify([draft.style, shape(), background, lead, draft.original, draft.captions]);
+  if (frame.dataset.shown === shown) return;
+  frame.dataset.shown = shown;
+
+  const drawScene = () => background && picture(`/catalog/pictures/${draft.style}/backgrounds/${shape()}/${background}`, "scene", "high");
+  const replaced = [...frame.children, ...glow.children];
+  frame.append(make("div", { className: "preview-layer" }, drawScene(),
+    lead && picture(`/catalog/pictures/${draft.style}/poses/${lead}/${draft.original}`, "lead", "high"),
+    draft.captions && make("span", { className: "caption" }, "Captions appear here")));
+  glow.append(...[drawScene()].filter(Boolean));
+  setTimeout(() => replaced.forEach((layer) => layer.remove()), 400);
 }
 
 function showStyle() {
@@ -826,7 +887,7 @@ function make(tag, properties = {}, ...children) {
 const idOf = (...words) => words.join("-").toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
 
 function choiceGroup(label, type, choices, chosen, choose, quietLabel = false) {
-  const group = make("fieldset", {}, make("legend", { className: quietLabel || label === "Format" ? "unseen" : "" }, label));
+  const group = make("fieldset", {}, make("legend", { className: quietLabel ? "unseen" : "" }, label));
   const grid = make("div", { className: "choices" });
   for (const choice of choices) {
     const input = make("input", { type, name: idOf(label), id: idOf(label, choice.value), value: choice.value, checked: chosen.includes(choice.value) });
@@ -842,7 +903,10 @@ function choiceGroup(label, type, choices, chosen, choose, quietLabel = false) {
 function segmentGroup(label, segments, chosen, choose, quietLabel = false) {
   const track = make("div", { className: "segments" });
   track.style.setProperty("--count", segments.length);
-  track.style.setProperty("--index", Math.max(segments.findIndex(({ value }) => value === chosen), 0));
+  const index = Math.max(segments.findIndex(({ value }) => value === chosen), 0);
+  const replaced = byId(idOf(label, segments[0].value))?.closest(".segments");
+  track.style.setProperty("--index", index);
+  track.style.setProperty("--from", replaced?.style.getPropertyValue("--index") || index);
   for (const { value, name } of segments) {
     track.append(make("label", { className: "segment" }, name,
       make("input", { type: "radio", name: idOf(label), id: idOf(label, value), checked: value === chosen, onchange: () => choose(value) })));
@@ -878,11 +942,12 @@ function posePicture(asset, pose, style = draft.style) {
   return picture(`/catalog/pictures/${style}/poses/${asset}/${pose}`, "picture");
 }
 
-/** Pictures need the key header, which an <img> cannot send, so they are fetched once and kept for this visit. */
-function picture(path, className) {
+/** Pictures need the key header, which an <img> cannot send, so they are fetched once and kept for this visit.
+    The catalog has a hundred of them, so they wait behind the preview. */
+function picture(path, className, priority = "low") {
   const image = make("img", { className, alt: "" });
   if (!pictures.has(path)) {
-    pictures.set(path, callService(path).then((answer) => answer.blob()).then((blob) => URL.createObjectURL(blob)));
+    pictures.set(path, callService(path, { priority }).then((answer) => answer.blob()).then((blob) => URL.createObjectURL(blob)));
   }
   pictures.get(path).then((url) => { image.src = url; }, () => pictures.delete(path));
   return image;

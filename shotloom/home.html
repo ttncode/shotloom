@@ -9,70 +9,95 @@
 <style>
 :root {
   color-scheme: light dark;
-  --accent: light-dark(#0055B3, #5CB8FF);
-  --accent-fill: #1E6EF4;
+  --accent: light-dark(#E85D0C, #FF7A2B);
+  --accent-text: light-dark(#A83F00, #FF9A5C);
+  --on-accent: #17130F;
   --logo-ink: light-dark(#17130F, #FAF6F0);
   --logo-thread: light-dark(#E85D0C, #FF7A2B);
-  --red-text: light-dark(#D70015, #FF6165);
-  --label: light-dark(#000000, #FFFFFF);
-  --label-secondary: light-dark(rgb(60 60 67 / .78), rgb(235 235 245 / .68));
-  --fill: light-dark(rgb(118 118 128 / .12), rgb(118 118 128 / .24));
-  --ground: light-dark(#F2F2F7, #000000);
-  --panel: light-dark(#FFFFFF, #1C1C1E);
-  --separator: light-dark(rgb(60 60 67 / .29), rgb(84 84 88 / .60));
-  --picture-ground: light-dark(#E5E5EA, #D1D1D6);
+  --red-text: light-dark(#C4001A, #FF7075);
+  --label: light-dark(#17130F, #FAF6F0);
+  --label-secondary: light-dark(#5C544B, #B8AEA3);
+  --fill: light-dark(rgb(92 76 60 / .08), rgb(200 180 160 / .10));
+  --fill-strong: light-dark(rgb(92 76 60 / .12), rgb(200 180 160 / .18));
+  --ground: light-dark(#FAFAFA, #14110E);
+  --panel: light-dark(rgb(255 255 255 / .72), rgb(46 40 35 / .58));
+  --bar: light-dark(rgb(250 250 250 / .86), rgb(20 17 14 / .82));
+  --separator: light-dark(rgb(60 48 36 / .18), rgb(250 235 220 / .13));
+  --selected: light-dark(#FFFFFF, #59524B);
+  --picture-ground: light-dark(#ECE7E1, #D6CFC7);
 }
 * { box-sizing: border-box; }
+html { scroll-padding-top: 80px; }
 body { margin: 0; background: var(--ground); color: var(--label); font: 400 1.0625rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
 h2 { font-size: 1.5rem; }
 h3 { font-size: 1.125rem; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid var(--accent-fill); outline-offset: 2px; }
-a { color: var(--accent); }
-.bar { position: sticky; inset-block-start: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 16px; background: var(--panel); border-block-end: 1px solid var(--separator); }
-.bar h1 { font-size: 1.0625rem; margin-inline-end: auto; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.bar { position: sticky; inset-block-start: 0; z-index: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 10px 16px;
+  background: var(--bar); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); border-block-end: .5px solid var(--separator); }
+.bar h1 { justify-self: start; font-size: 1.0625rem; }
 .bar h1 a { display: flex; align-items: center; gap: 8px; min-block-size: 44px; color: var(--label); text-decoration: none; }
-.bar nav { display: flex; }
-.bar nav a { display: grid; place-items: center; min-block-size: 44px; padding: 0 12px; border-radius: 22px; text-decoration: none; }
-.bar nav a[aria-current] { background: var(--fill); font-weight: 600; }
+.bar nav, .filters { display: flex; padding: 2px; border-radius: 24px; background: var(--fill); }
+.bar nav a, .filter { display: grid; grid-auto-flow: column; gap: 6px; place-content: center; min-block-size: 40px; padding: 0 16px; border-radius: 20px; background: none; color: var(--label);
+  font-size: .9375rem; font-weight: 500; text-decoration: none; }
+.bar nav a:hover, .filter:hover { background: var(--fill); }
+.bar nav a[aria-current], .filter[aria-pressed=true] { background: var(--selected); box-shadow: 0 3px 8px rgb(0 0 0 / .12), 0 3px 1px rgb(0 0 0 / .04); }
 .logo { inline-size: 28px; block-size: 28px; fill: var(--logo-ink); }
+.logo.large { inline-size: 56px; block-size: 56px; }
 .logo .thread { fill: var(--logo-thread); }
 main { display: grid; gap: 24px; max-inline-size: 1280px; margin: 0 auto; padding: 24px 16px 48px; }
 section { display: grid; gap: 16px; min-inline-size: 0; }
-.panel { display: grid; gap: 8px; padding: 16px; border-radius: 16px; background: var(--panel); }
+.panel { display: grid; gap: 8px; padding: 18px; border-radius: 26px; background: var(--panel); box-shadow: 0 0 0 .5px var(--separator); }
 .note { font-size: .875rem; color: var(--label-secondary); overflow-wrap: anywhere; }
 .problem { font-size: .875rem; color: var(--red-text); overflow-wrap: anywhere; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 16px; }
-.cards a { color: inherit; text-decoration: none; }
-.cards strong { color: var(--accent); }
+.welcome, .connect { position: relative; isolation: isolate; justify-items: center; text-align: center; }
+.welcome { display: grid; gap: 12px; padding-block: 56px 40px; }
+.welcome::before, .connect::before { content: ""; position: absolute; inset: -40px 0; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgb(255 122 43 / .26), transparent); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; }
+.cards a { color: inherit; text-decoration: none; transition: box-shadow 200ms ease-out; }
+.cards a:hover { box-shadow: inset 0 0 0 2px var(--accent), 0 0 22px rgb(255 122 43 / .22); }
 .pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); gap: 12px; }
-.pictures figure { display: grid; gap: 6px; align-content: start; margin: 0; }
-.pictures img { inline-size: 100%; block-size: 160px; object-fit: contain; border-radius: 8px; background: var(--picture-ground); }
-.filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.filter { border-radius: 22px; padding: 0 16px; background: var(--panel); color: var(--label); font-weight: 400; }
+.pictures figure { display: grid; gap: 6px; align-content: start; margin: 0; padding: 8px; border-radius: 18px; background: var(--fill); }
+.pictures img { inline-size: 100%; block-size: 160px; object-fit: contain; border-radius: 12px; background: var(--picture-ground); color: #5C544B; font-size: .75rem; }
+.filters { flex-wrap: wrap; justify-self: start; }
 .filter span { color: var(--label-secondary); }
-.filter[aria-pressed=true], .filter[aria-pressed=true] span { background: var(--accent-fill); color: #FFFFFF; }
 .notice:empty { display: none; }
 #job-groups { display: grid; gap: 24px; min-inline-size: 0; }
 .job-group { gap: 8px; }
-.jobs { list-style: none; border-radius: 16px; background: var(--panel); overflow: hidden; }
-.job { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
-.job + .job { border-block-start: 1px solid var(--separator); }
+.jobs { list-style: none; border-radius: 26px; background: var(--panel); box-shadow: 0 0 0 .5px var(--separator); overflow: hidden; }
+.job { display: flex; align-items: center; gap: 12px; margin-inline: 18px; padding-block: 12px; }
+.job + .job { border-block-start: .5px solid var(--separator); }
 .job-text { flex: 1; min-inline-size: 0; }
 .job-text strong { display: block; overflow-wrap: anywhere; }
 .job-text strong::first-letter { text-transform: uppercase; }
-.thumbnail { flex: none; inline-size: 48px; block-size: 48px; object-fit: contain; border-radius: 8px; background: var(--picture-ground); }
+.thumbnail { flex: none; inline-size: 48px; block-size: 48px; object-fit: contain; border-radius: 12px; background: var(--picture-ground); }
 span.thumbnail { display: none; }
 .badge { flex: none; font-size: .875rem; color: var(--label-secondary); }
-.badge.rendering { color: var(--accent); font-weight: 600; }
-.quiet { flex: none; justify-self: start; background: var(--fill); color: var(--accent); padding: 0 16px; }
+.badge.rendering { color: var(--accent-text); font-weight: 600; }
+input, button { font: inherit; min-block-size: 44px; border: 0; }
+input { inline-size: 100%; padding: 0 12px; border-radius: 12px; color: var(--label); background: var(--fill); }
+button { padding: 0 20px; border-radius: 22px; color: var(--on-accent); background: var(--accent); font-weight: 600; white-space: nowrap; }
+button.quiet { flex: none; justify-self: start; background: var(--fill-strong); color: var(--accent-text); }
+button.filter { min-block-size: 40px; padding: 0 16px; border-radius: 20px; }
+button.filter:not([aria-pressed=true]):not(:hover) { background: none; }
 button:disabled { opacity: .4; }
-progress { inline-size: 100%; accent-color: var(--accent-fill); }
-.connect { max-inline-size: 460px; inline-size: 100%; margin: 10vh auto 0; }
-input, button { font: inherit; min-block-size: 44px; border: 0; border-radius: 10px; padding: 0 12px; }
-input { color: var(--label); background: var(--fill); }
-button { color: #FFFFFF; background: var(--accent-fill); font-weight: 600; }
+progress { appearance: none; display: block; inline-size: 100%; block-size: 6px; margin-block-start: 6px; overflow: hidden; border: 0; border-radius: 3px; background: var(--fill-strong); }
+progress::-webkit-progress-bar { background: none; }
+progress::-webkit-progress-value { border-radius: 3px; background: var(--accent); }
+progress::-moz-progress-bar { border-radius: 3px; background: var(--accent); }
+.connect { max-inline-size: 460px; inline-size: 100%; margin: 10vh auto 0; padding: 28px 24px; }
+.connect .field { display: grid; gap: 6px; inline-size: 100%; margin-block: 8px; text-align: start; }
+.connect label { font-size: .9375rem; font-weight: 600; }
+@media (max-width: 460px) {
+  .bar { grid-template-columns: 1fr auto; }
+  .bar h1 span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .bar { background: var(--ground); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .welcome::before, .connect::before { display: none; }
+}
+@media (prefers-contrast: more) { .panel, .jobs, .filters, .bar nav, input { border: 1px solid var(--label-secondary); } }
 </style>
 </head>
 <body>
@@ -80,7 +105,7 @@ button { color: #FFFFFF; background: var(--accent-fill); font-weight: 600; }
 <!-- Title bar -->
 <header class="bar">
 
-  <h1><a href="#"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg>Shotloom</a></h1>
+  <h1><a href="#"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg><span>Shotloom</span></a></h1>
 
   <nav aria-label="Pages">
     <a href="#catalog">Catalog</a>
@@ -96,7 +121,10 @@ button { color: #FFFFFF; background: var(--accent-fill); font-weight: 600; }
   <!-- Start -->
   <section id="home" hidden>
 
-    <h2>Where to?</h2>
+    <div class="welcome">
+      <svg class="logo large" viewBox="0 0 64 64" aria-hidden="true"><path d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg>
+      <h2>Where to?</h2>
+    </div>
 
     <div class="cards">
       <a class="panel" href="#catalog"><strong>Catalog</strong><span class="note">Every character, prop and background a video can use.</span></a>
@@ -110,12 +138,16 @@ button { color: #FFFFFF; background: var(--accent-fill); font-weight: 600; }
   <!-- Connect -->
   <form class="panel connect" id="connect" hidden>
 
+    <svg class="logo large" viewBox="0 0 64 64" aria-hidden="true"><path d="M12.25,8.00 A4.75,4.75 0 0 1 21.75,8.00 L21.75,40.81 L12.25,46.29 Z M59.37,30.88 A4.75,4.75 0 0 1 54.63,39.12 L24.25,21.61 L24.25,10.64 Z"/><path class="thread" d="M14.37,58.92 A4.75,4.75 0 0 1 9.63,50.68 L39.66,33.38 L49.17,38.86 Z"/></svg>
+
     <h2>Connect to Shotloom</h2>
 
-    <label for="key">API key</label>
-    <input type="password" id="key" autocomplete="off" required aria-describedby="key-note key-problem">
-    <p class="note" id="key-note">It is <code>SHOTLOOM_API_KEY</code> in your .env file. This browser tab forgets it when you close the tab.</p>
-    <p class="problem" id="key-problem" role="alert"></p>
+    <div class="field">
+      <label for="key">API key</label>
+      <input type="password" id="key" autocomplete="off" required aria-describedby="key-note key-problem">
+      <p class="note" id="key-note">It is <code>SHOTLOOM_API_KEY</code> in your .env file. This browser tab forgets it when you close the tab.</p>
+      <p class="problem" id="key-problem" role="alert"></p>
+    </div>
 
     <button>Connect</button>
 
