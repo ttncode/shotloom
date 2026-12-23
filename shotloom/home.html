@@ -242,13 +242,14 @@ function showPicture(path, name, note) {
   return make("figure", { title: note }, image, make("figcaption", { className: "note" }, plainName(name)));
 }
 
-/** An <img> cannot send the key itself, so each picture is fetched, and only once it is scrolled near. */
+/** An <img> cannot send the key itself, so each picture is fetched, and only once it is scrolled near.
+    Observing reports a visible picture at once, so a failed one waits before it is observed again. */
 function loadVisiblePictures(entries) {
   for (const { target, isIntersecting } of entries) {
     if (!isIntersecting) continue;
     pictureLoader.unobserve(target);
     callService(target.dataset.path).then((answer) => answer.blob())
-      .then((picture) => { target.src = URL.createObjectURL(picture); }, () => pictureLoader.observe(target));
+      .then((picture) => { target.src = URL.createObjectURL(picture); }, () => setTimeout(() => pictureLoader.observe(target), REFRESH_MILLISECONDS));
   }
 }
 
