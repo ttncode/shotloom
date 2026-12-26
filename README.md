@@ -310,4 +310,4 @@ assets/logo/          the logo files and brand-showcase.html, which shows how to
 
 ## License
 
-No license has been chosen yet. Until one is added, the code is published for reading only.
+MIT. See [LICENSE](LICENSE).
